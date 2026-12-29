@@ -6,7 +6,7 @@ Prepare composable entrepreneur, investor and advisor profile extensions without
 ## Current result
 M3.1 records the ownership/scope gate. M3.2 now adds framework-free, optional entrepreneur, investor and advisor presentation sections to the existing profile aggregate. The cross-capability application contracts remain a separate gate; this increment does not add tenant, actor, authorization, persistence or API behavior.
 
-See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SCOPE-DECISION.md) and [M3.3 application boundary readiness audit](../architecture/M3-APPLICATION-BOUNDARY-READINESS.md).
+See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SCOPE-DECISION.md), [M3.3 cross-repository readiness audit](../architecture/M3-APPLICATION-BOUNDARY-READINESS.md), and [M3.3 hexagonal application boundary design](../architecture/M3-APPLICATION-BOUNDARY-DESIGN.md).
 
 ## Planned sequence
 
@@ -29,7 +29,7 @@ See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SC
 - No investor suitability, proof of funds, regulated status, legal representation, employment or commitment facts are modeled.
 
 ### M3.3 — Application boundary
-**Current status: blocked by the M3.3 readiness audit.** Do not implement runtime application services until profile scope and released Identity, Core/Tenancy, Security and Document contracts are confirmed.
+**Current status: design completed; runtime implementation remains blocked.** The cross-repository audit now verifies source contracts in the separate Identity, Security, Tenancy and Document repositories. Their current root/module POMs remain snapshot-versioned, and profile scope plus membership/actor/evidence integration decisions remain open. See the readiness audit and hexagonal design before adding runtime services.
 
 After those gates are satisfied:
 - Define explicit commands/queries and application ports.
