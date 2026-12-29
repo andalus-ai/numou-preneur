@@ -2,7 +2,9 @@ package tech.kayys.numou.preneur.domain.profile;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 
 /**
@@ -50,6 +52,9 @@ public final class ProfessionalProfile {
         this.skills = List.copyOf(skills);
         this.experiences = List.copyOf(experiences);
         this.assertions = List.copyOf(assertions);
+        requireUnique(this.roles.stream().map(ProfessionalRole::code).toList(), "role code");
+        requireUnique(this.skills.stream().map(ProfessionalSkill::code).toList(), "skill code");
+        requireUnique(this.assertions.stream().map(ProfessionalAssertion::id).toList(), "assertion identifier");
         this.entrepreneurSection = entrepreneurSection;
         this.investorSection = investorSection;
         this.advisorSection = advisorSection;
@@ -222,7 +227,7 @@ public final class ProfessionalProfile {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
                 visibility, ProfileStatus.ARCHIVED, now, roles, skills, experiences, assertions, entrepreneurSection, investorSection, advisorSection,
-                revision + 1, createdAt, now);
+                nextRevision(), createdAt, now);
     }
 
     public ProfessionalProfile restore(Instant now) {
@@ -231,7 +236,7 @@ public final class ProfessionalProfile {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
                 visibility, ProfileStatus.ACTIVE, null, roles, skills, experiences, assertions, entrepreneurSection, investorSection, advisorSection,
-                revision + 1, createdAt, now);
+                nextRevision(), createdAt, now);
     }
 
     private ProfessionalProfile copy(String nextDisplayName, String nextHeadline, String nextBiography,
@@ -242,7 +247,18 @@ public final class ProfessionalProfile {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, nextDisplayName, nextHeadline,
                 nextBiography, nextVisibility, status, archivedAt, nextRoles, nextSkills, nextExperiences, nextAssertions, nextEntrepreneurSection,
-                nextInvestorSection, nextAdvisorSection, revision + 1, createdAt, now);
+                nextInvestorSection, nextAdvisorSection, nextRevision(), createdAt, now);
+    }
+
+    private static <T> void requireUnique(List<T> values, String description) {
+        Set<T> unique = new HashSet<>(values);
+        if (unique.size() != values.size()) {
+            throw new IllegalArgumentException("Duplicate " + description + " in profile aggregate");
+        }
+    }
+
+    private long nextRevision() {
+        return Math.incrementExact(revision);
     }
 
     private void ensureActive() {

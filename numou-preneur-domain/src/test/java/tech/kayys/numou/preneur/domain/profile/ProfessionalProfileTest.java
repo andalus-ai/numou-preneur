@@ -142,6 +142,50 @@ class ProfessionalProfileTest {
 
     @Test
     void aggregateCollectionAccessorsAreImmutableAndPreserveInsertionOrder() {
+    void exactCareerExperienceDuplicatesAreNoOps() {
+        var experience = new CareerExperience(
+                "Example Co", "Founder", LocalDate.of(2024, 1, 1), LocalDate.of(2025, 1, 1), false);
+        var profile = profile().addExperience(experience, NOW);
+
+        assertSame(profile, profile.addExperience(experience, LATER));
+        assertEquals(1, profile.experiences().size());
+        assertEquals(1, profile.revision());
+        assertEquals(NOW, profile.updatedAt());
+    }
+
+    @Test
+    void careerHistoryAllowsDistinctPeriodsAtTheSameOrganizationAndPosition() {
+        var firstPeriod = new CareerExperience(
+                "Example Co", "Founder", LocalDate.of(2020, 1, 1), LocalDate.of(2021, 1, 1), false);
+        var secondPeriod = new CareerExperience(
+                "Example Co", "Founder", LocalDate.of(2023, 1, 1), LocalDate.of(2024, 1, 1), false);
+
+        var profile = profile().addExperience(firstPeriod, NOW).addExperience(secondPeriod, LATER);
+
+        assertEquals(2, profile.experiences().size());
+        assertEquals(2, profile.revision());
+        assertEquals(LATER, profile.updatedAt());
+    }
+
+    @Test
+    void collectionAccessorsExposeImmutableSnapshots() {
+        var profile = profile()
+                .addRole(new ProfessionalRole("FOUNDER", "Founder"), NOW)
+                .addSkill(new ProfessionalSkill("STRATEGY", "Strategy",
+                        ProfessionalSkill.Proficiency.ADVANCED), NOW)
+                .addExperience(new CareerExperience("Example Co", "Founder",
+                        LocalDate.of(2024, 1, 1), LocalDate.of(2025, 1, 1), false), NOW);
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> profile.roles().add(new ProfessionalRole("INVESTOR", "Investor")));
+        assertThrows(UnsupportedOperationException.class,
+                () -> profile.skills().clear());
+        assertThrows(UnsupportedOperationException.class,
+                () -> profile.experiences().clear());
+    }
+
+    @Test
+    void collectionOrderIsPreservedAcrossMutationsArchiveAndRestore() {
         var firstRole = new ProfessionalRole("FOUNDER", "Founder");
         var secondRole = new ProfessionalRole("INVESTOR", "Investor");
         var firstSkill = new ProfessionalSkill("STRATEGY", "Strategy",
