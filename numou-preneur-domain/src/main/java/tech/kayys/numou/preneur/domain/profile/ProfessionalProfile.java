@@ -140,7 +140,11 @@ public final class ProfessionalProfile {
             if (next.get(i).id().equals(assertion.id())) { index = i; break; }
         }
         if (index < 0) throw new IllegalArgumentException("Assertion does not belong to this profile");
-        if (next.get(index).equals(assertion)) return this;
+        ProfessionalAssertion current = next.get(index);
+        if (!current.hasSameClaimAs(assertion)) {
+            throw new IllegalArgumentException("Assertion claim identity and provenance are immutable");
+        }
+        if (current.equals(assertion)) return this;
         next.set(index, assertion);
         return copy(displayName, headline, biography, visibility, roles, skills, experiences, next, entrepreneurSection, investorSection, advisorSection, now);
     }
