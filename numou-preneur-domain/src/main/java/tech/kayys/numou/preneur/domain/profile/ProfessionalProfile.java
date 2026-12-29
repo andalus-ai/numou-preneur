@@ -21,6 +21,7 @@ public final class ProfessionalProfile {
     private final List<ProfessionalRole> roles;
     private final List<ProfessionalSkill> skills;
     private final List<CareerExperience> experiences;
+    private final List<ProfessionalAssertion> assertions;
     private final long revision;
     private final Instant createdAt;
     private final Instant updatedAt;
@@ -28,7 +29,8 @@ public final class ProfessionalProfile {
     private ProfessionalProfile(ProfessionalProfileId id, String subjectReference, String displayName,
             String headline, String biography, ProfileVisibility visibility, ProfileStatus status,
             Instant archivedAt, List<ProfessionalRole> roles, List<ProfessionalSkill> skills,
-            List<CareerExperience> experiences, long revision, Instant createdAt, Instant updatedAt) {
+            List<CareerExperience> experiences, List<ProfessionalAssertion> assertions,
+            long revision, Instant createdAt, Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.canonicalSubjectReference = required(subjectReference, "canonicalSubjectReference", 200);
         this.displayName = required(displayName, "displayName", 160);
@@ -43,6 +45,7 @@ public final class ProfessionalProfile {
         this.roles = List.copyOf(roles);
         this.skills = List.copyOf(skills);
         this.experiences = List.copyOf(experiences);
+        this.assertions = List.copyOf(assertions);
         if (revision < 0) throw new IllegalArgumentException("revision cannot be negative");
         this.revision = revision;
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
@@ -56,14 +59,14 @@ public final class ProfessionalProfile {
     public static ProfessionalProfile create(ProfessionalProfileId id, String subjectReference,
             String displayName, Instant now) {
         return new ProfessionalProfile(id, subjectReference, displayName, null, null,
-                ProfileVisibility.PRIVATE, ProfileStatus.ACTIVE, null, List.of(), List.of(), List.of(), 0, now, now);
+                ProfileVisibility.PRIVATE, ProfileStatus.ACTIVE, null, List.of(), List.of(), List.of(), List.of(), 0, now, now);
     }
 
     public ProfessionalProfile updateDisplayName(String next, Instant now) {
         ensureActive();
         String normalized = required(next, "displayName", 160);
         if (displayName.equals(normalized)) return this;
-        return copy(normalized, headline, biography, visibility, roles, skills, experiences, now);
+        return copy(normalized, headline, biography, visibility, roles, skills, experiences, assertions, now);
     }
 
     public ProfessionalProfile updatePresentation(String headline, String biography, Instant now) {
@@ -71,14 +74,14 @@ public final class ProfessionalProfile {
         String nextHeadline = optional(headline, 220);
         String nextBiography = optional(biography, 4_000);
         if (Objects.equals(this.headline, nextHeadline) && Objects.equals(this.biography, nextBiography)) return this;
-        return copy(displayName, nextHeadline, nextBiography, visibility, roles, skills, experiences, now);
+        return copy(displayName, nextHeadline, nextBiography, visibility, roles, skills, experiences, assertions, now);
     }
 
     public ProfessionalProfile changeVisibility(ProfileVisibility next, Instant now) {
         ensureActive();
         Objects.requireNonNull(next, "next");
         if (visibility == next) return this;
-        return copy(displayName, headline, biography, next, roles, skills, experiences, now);
+        return copy(displayName, headline, biography, next, roles, skills, experiences, assertions, now);
     }
 
     public ProfessionalProfile addRole(ProfessionalRole role, Instant now) {
@@ -87,7 +90,7 @@ public final class ProfessionalProfile {
         if (roles.contains(role)) return this;
         List<ProfessionalRole> next = new ArrayList<>(roles);
         next.add(role);
-        return copy(displayName, headline, biography, visibility, next, skills, experiences, now);
+        return copy(displayName, headline, biography, visibility, next, skills, experiences, assertions, now);
     }
 
     public ProfessionalProfile addSkill(ProfessionalSkill skill, Instant now) {
@@ -98,7 +101,7 @@ public final class ProfessionalProfile {
         }
         List<ProfessionalSkill> next = new ArrayList<>(skills);
         next.add(skill);
-        return copy(displayName, headline, biography, visibility, roles, next, experiences, now);
+        return copy(displayName, headline, biography, visibility, roles, next, experiences, assertions, now);
     }
 
     public ProfessionalProfile addExperience(CareerExperience experience, Instant now) {
@@ -107,7 +110,32 @@ public final class ProfessionalProfile {
         if (experiences.contains(experience)) return this;
         List<CareerExperience> next = new ArrayList<>(experiences);
         next.add(experience);
-        return copy(displayName, headline, biography, visibility, roles, skills, next, now);
+        return copy(displayName, headline, biography, visibility, roles, skills, next, assertions, now);
+    }
+
+    public ProfessionalProfile addAssertion(ProfessionalAssertion assertion, Instant now) {
+        ensureActive();
+        Objects.requireNonNull(assertion, "assertion");
+        if (assertions.stream().anyMatch(existing -> existing.id().equals(assertion.id()))) {
+            throw new IllegalArgumentException("An assertion with this identifier already exists");
+        }
+        List<ProfessionalAssertion> next = new ArrayList<>(assertions);
+        next.add(assertion);
+        return copy(displayName, headline, biography, visibility, roles, skills, experiences, next, now);
+    }
+
+    public ProfessionalProfile replaceAssertion(ProfessionalAssertion assertion, Instant now) {
+        ensureActive();
+        Objects.requireNonNull(assertion, "assertion");
+        List<ProfessionalAssertion> next = new ArrayList<>(assertions);
+        int index = -1;
+        for (int i = 0; i < next.size(); i++) {
+            if (next.get(i).id().equals(assertion.id())) { index = i; break; }
+        }
+        if (index < 0) throw new IllegalArgumentException("Assertion does not belong to this profile");
+        if (next.get(index).equals(assertion)) return this;
+        next.set(index, assertion);
+        return copy(displayName, headline, biography, visibility, roles, skills, experiences, next, now);
     }
 
     public ProfessionalProfile archive(Instant now) {
@@ -115,7 +143,7 @@ public final class ProfessionalProfile {
         if (status == ProfileStatus.ARCHIVED) return this;
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
-                visibility, ProfileStatus.ARCHIVED, now, roles, skills, experiences,
+                visibility, ProfileStatus.ARCHIVED, now, roles, skills, experiences, assertions,
                 revision + 1, createdAt, now);
     }
 
@@ -124,13 +152,14 @@ public final class ProfessionalProfile {
         if (status == ProfileStatus.ACTIVE) return this;
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
-                visibility, ProfileStatus.ACTIVE, null, roles, skills, experiences,
+                visibility, ProfileStatus.ACTIVE, null, roles, skills, experiences, assertions,
                 revision + 1, createdAt, now);
     }
 
     private ProfessionalProfile copy(String nextDisplayName, String nextHeadline, String nextBiography,
             ProfileVisibility nextVisibility, List<ProfessionalRole> nextRoles,
-            List<ProfessionalSkill> nextSkills, List<CareerExperience> nextExperiences, Instant now) {
+            List<ProfessionalSkill> nextSkills, List<CareerExperience> nextExperiences,
+            List<ProfessionalAssertion> nextAssertions, Instant now) {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, nextDisplayName, nextHeadline,
                 nextBiography, nextVisibility, status, archivedAt, nextRoles, nextSkills, nextExperiences,
@@ -175,6 +204,7 @@ public final class ProfessionalProfile {
     public List<ProfessionalRole> roles() { return roles; }
     public List<ProfessionalSkill> skills() { return skills; }
     public List<CareerExperience> experiences() { return experiences; }
+    public List<ProfessionalAssertion> assertions() { return assertions; }
     public long revision() { return revision; }
     public Instant createdAt() { return createdAt; }
     public Instant updatedAt() { return updatedAt; }
