@@ -83,6 +83,21 @@ class ProfessionalAssertionTest {
     }
 
     @Test
+    void newAssertionsMustBeDeclaredAndCannotBeBackdatedIntoFuture() {
+        var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
+                "identity:person:synthetic", "Ada Lovelace", DECLARED);
+        var submitted = declaration(AssertionProvenance.SELF_DECLARED, null).submit(SUBMITTED);
+        var futureDeclared = ProfessionalAssertion.declare(new ProfessionalAssertionId(UUID.randomUUID()),
+                ProfessionalAssertionKind.QUALIFICATION, "A qualification",
+                AssertionProvenance.SELF_DECLARED, null, VERIFIED);
+
+        assertThrows(IllegalArgumentException.class, () -> profile.addAssertion(submitted, VERIFIED));
+        assertThrows(IllegalArgumentException.class, () -> profile.addAssertion(futureDeclared, SUBMITTED));
+        assertEquals(0, profile.assertions().size());
+        assertEquals(0, profile.revision());
+    }
+
+    @Test
     void assertionLifecycleCannotRewriteClaimOrProvenance() {
         var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
                 "identity:person:synthetic", "Ada Lovelace", DECLARED);
