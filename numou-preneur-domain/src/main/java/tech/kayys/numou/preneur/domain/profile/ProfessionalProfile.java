@@ -154,10 +154,10 @@ public final class ProfessionalProfile {
         }
         if (index < 0) throw new IllegalArgumentException("Assertion does not belong to this profile");
         ProfessionalAssertion current = next.get(index);
-        if (!current.hasSameClaimAs(assertion)) {
-            throw new IllegalArgumentException("Assertion claim identity and provenance are immutable");
-        }
         if (current.equals(assertion)) return this;
+        if (!assertion.isValidSuccessorOf(current)) {
+            throw new IllegalArgumentException("Assertion lifecycle cannot move backwards or replace a terminal decision");
+        }
         next.set(index, assertion);
         return copy(displayName, headline, biography, visibility, roles, skills, experiences, next, entrepreneurSection, investorSection, advisorSection, now);
     }

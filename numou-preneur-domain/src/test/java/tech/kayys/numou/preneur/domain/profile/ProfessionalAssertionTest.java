@@ -83,6 +83,29 @@ class ProfessionalAssertionTest {
     }
 
     @Test
+    void assertionLifecycleCannotBeReplacedByAnEarlierOrTerminalAlternative() {
+        var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
+                "identity:person:synthetic", "Ada Lovelace", DECLARED);
+        var declared = declaration(AssertionProvenance.SELF_DECLARED, null);
+        var withDeclared = profile.addAssertion(declared, DECLARED);
+        var submitted = declared.submit(SUBMITTED);
+        var withSubmitted = withDeclared.replaceAssertion(submitted, SUBMITTED);
+        var verified = submitted.verify("review:verified", VERIFIED, EXPIRES);
+        var withVerified = withSubmitted.replaceAssertion(verified, VERIFIED);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> withVerified.replaceAssertion(submitted, VERIFIED.plusSeconds(1)));
+
+        var rejected = submitted.reject("review:rejected", VERIFIED);
+        assertThrows(IllegalArgumentException.class,
+                () -> withVerified.replaceAssertion(rejected, VERIFIED.plusSeconds(1)));
+
+        var withRejected = withSubmitted.replaceAssertion(rejected, VERIFIED);
+        assertThrows(IllegalArgumentException.class,
+                () -> withRejected.replaceAssertion(verified, EXPIRES));
+    }
+
+    @Test
     void newAssertionsMustBeDeclaredAndCannotBeBackdatedIntoFuture() {
         var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
                 "identity:person:synthetic", "Ada Lovelace", DECLARED);

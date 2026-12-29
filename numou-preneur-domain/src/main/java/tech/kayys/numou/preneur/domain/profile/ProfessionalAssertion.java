@@ -125,6 +125,23 @@ public final class ProfessionalAssertion {
                 && declaredAt.equals(other.declaredAt);
     }
 
+    /**
+     * Lifecycle snapshots may only advance along the supported state machine.
+     * A replacement cannot roll a claim back to an earlier state or change a terminal decision.
+     */
+    boolean isValidSuccessorOf(ProfessionalAssertion previous) {
+        if (previous == null || !hasSameClaimAs(previous)) return false;
+        return switch (previous.status) {
+            case DECLARED -> status == AssertionStatus.SUBMITTED;
+            case SUBMITTED -> status == AssertionStatus.VERIFIED || status == AssertionStatus.REJECTED;
+            case VERIFIED -> status == AssertionStatus.REVOKED
+                    && Objects.equals(submittedAt, previous.submittedAt)
+                    && Objects.equals(verifiedAt, previous.verifiedAt)
+                    && Objects.equals(expiresAt, previous.expiresAt);
+            case REJECTED, REVOKED, EXPIRED -> false;
+        };
+    }
+
     private ProfessionalAssertion copy(AssertionStatus nextStatus, Instant nextSubmittedAt,
             Instant nextVerifiedAt, Instant nextExpiresAt, String nextDecisionReference) {
         return new ProfessionalAssertion(id, kind, statement, provenance, sourceReference,
