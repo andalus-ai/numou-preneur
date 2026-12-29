@@ -123,6 +123,12 @@ public final class ProfessionalProfile {
     public ProfessionalProfile addAssertion(ProfessionalAssertion assertion, Instant now) {
         ensureActive();
         Objects.requireNonNull(assertion, "assertion");
+        if (assertion.status() != AssertionStatus.DECLARED) {
+            throw new IllegalArgumentException("New assertions must enter the profile in DECLARED status");
+        }
+        if (assertion.declaredAt().isAfter(Objects.requireNonNull(now, "now"))) {
+            throw new IllegalArgumentException("Assertion declaration cannot be after the profile mutation time");
+        }
         if (assertions.stream().anyMatch(existing -> existing.id().equals(assertion.id()))) {
             throw new IllegalArgumentException("An assertion with this identifier already exists");
         }
