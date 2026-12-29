@@ -155,6 +155,10 @@ public final class ProfessionalProfile {
         if (index < 0) throw new IllegalArgumentException("Assertion does not belong to this profile");
         ProfessionalAssertion current = next.get(index);
         if (current.equals(assertion)) return this;
+        Objects.requireNonNull(now, "now");
+        if (assertion.latestLifecycleAt().isAfter(now)) {
+            throw new IllegalArgumentException("Assertion lifecycle event cannot be after the profile mutation time");
+        }
         if (!assertion.isValidSuccessorOf(current)) {
             throw new IllegalArgumentException("Assertion lifecycle cannot move backwards or replace a terminal decision");
         }
