@@ -60,3 +60,16 @@ tenant-scoped or hybrid. It does not authorize adding tenant identifiers,
 actor/principal fields, repositories or application services. Those remain
 gated on the scope decision and verified Identity, Security, Tenancy and
 Document contracts.
+
+
+## Hybrid aggregate lifecycle
+
+The approved hybrid model has independent aggregate lifecycles:
+
+- `ProfessionalClaims` owns global skills, career experiences and assertion lifecycle. It has its own identifier, revision, timestamps and reversible archive state.
+- `ProfessionalPresentation` owns tenant-local presentation, roles, optional sections and visibility preference. It has its own identifier, revision, timestamps and reversible archive state.
+- Mutating one aggregate never increments or changes the other's revision. No implicit cross-aggregate transaction is provided at the domain layer.
+- Both aggregates preserve immutable collection snapshots and reject edits after archive. Identical additions/updates are no-ops; successful mutations increment exactly once and require monotonic time.
+- Tenant scoping is not represented by caller-provided identifiers in these aggregates. It must be enforced using verified context by the future application and repository boundary.
+
+The original `ProfessionalProfile` is retained only as a compatibility model during migration. New behavior should be added to the split aggregates, not to the legacy aggregate.
