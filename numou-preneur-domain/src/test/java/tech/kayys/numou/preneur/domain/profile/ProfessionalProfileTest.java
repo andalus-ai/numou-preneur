@@ -277,10 +277,10 @@ class ProfessionalProfileTest {
 
         assertSame(updated, updated.updateDisplayName("Ada Byron", NOW));
         assertSame(updated, updated.changeVisibility(updated.visibility(), NOW));
-        assertSame(updated, updated.addRole(new ProfessionalRole("FOUNDER", "Founder"), NOW)
-                .addRole(new ProfessionalRole("FOUNDER", "Founder"), NOW));
-        assertEquals(1, updated.revision());
-        assertEquals(LATER, updated.updatedAt());
+        var withRole = updated.addRole(new ProfessionalRole("FOUNDER", "Founder"), LATER.plusSeconds(60));
+        assertSame(withRole, withRole.addRole(new ProfessionalRole("FOUNDER", "Founder"), NOW));
+        assertEquals(2, withRole.revision());
+        assertEquals(LATER.plusSeconds(60), withRole.updatedAt());
     }
 
     private static void assertMutation(ProfessionalProfile previous, ProfessionalProfile next, Instant expectedTime) {
