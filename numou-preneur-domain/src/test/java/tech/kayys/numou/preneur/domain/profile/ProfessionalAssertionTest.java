@@ -1,0 +1,98 @@
+package tech.kayys.numou.preneur.domain.profile;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class ProfessionalAssertionTest {
+    private static final Instant DECLARED = Instant.parse("2026-12-29T00:00:00Z");
+    private static final Instant SUBMITTED = DECLARED.plusSeconds(60);
+    private static final Instant VERIFIED = SUBMITTED.plusSeconds(60);
+    private static final Instant EXPIRES = VERIFIED.plusSeconds(3_600);
+
+    @Test
+    void selfDeclaredClaimIsNotVerifiedByDefault() {
+        var assertion = declaration(AssertionProvenance.SELF_DECLARED, null);
+        assertEquals(AssertionStatus.DECLARED, assertion.status());
+        assertEquals(AssertionStatus.DECLARED, assertion.statusAt(VERIFIED));
+        assertNull(assertion.verifiedAt());
+    }
+
+    @Test
+    void nonSelfDeclaredClaimsRequireSourceReference() {
+        assertThrows(IllegalArgumentException.class, () -> declaration(
+                AssertionProvenance.ORGANIZATION_ATTESTATION, null));
+    }
+
+    @Test
+    void submittedClaimCanBeVerifiedWithDecisionAndExpiry() {
+        var verified = declaration(AssertionProvenance.DOCUMENT_REFERENCE, "document:evidence-123")
+                .submit(SUBMITTED)
+                .verify("review:case-456", VERIFIED, EXPIRES);
+
+        assertEquals(AssertionStatus.VERIFIED, verified.status());
+        assertEquals("review:case-456", verified.decisionReference());
+        assertEquals(AssertionStatus.VERIFIED, verified.statusAt(EXPIRES.minusNanos(1)));
+        assertEquals(AssertionStatus.EXPIRED, verified.statusAt(EXPIRES));
+    }
+
+    @Test
+    void submittedClaimCanBeRejectedWithDecisionReference() {
+        var rejected = declaration(AssertionProvenance.SELF_DECLARED, null)
+                .submit(SUBMITTED)
+                .reject("review:case-789", VERIFIED);
+
+        assertEquals(AssertionStatus.REJECTED, rejected.status());
+        assertThrows(IllegalStateException.class, () -> rejected.verify("case", VERIFIED, null));
+    }
+
+    @Test
+    void verifiedClaimCanBeRevokedBeforeExpiry() {
+        var verified = declaration(AssertionProvenance.PUBLIC_REGISTRY, "registry:entry-22")
+                .submit(SUBMITTED)
+                .verify("review:case-1", VERIFIED, EXPIRES);
+        var revoked = verified.revoke("revocation:case-2", VERIFIED.plusSeconds(30));
+
+        assertEquals(AssertionStatus.REVOKED, revoked.status());
+        assertEquals(AssertionStatus.REVOKED, revoked.statusAt(VERIFIED.plusSeconds(31)));
+    }
+
+    @Test
+    void cannotVerifyBeforeSubmissionOrWithInvalidExpiry() {
+        var submitted = declaration(AssertionProvenance.SELF_DECLARED, null).submit(SUBMITTED);
+        assertThrows(IllegalArgumentException.class, () -> submitted.verify("case", SUBMITTED.minusSeconds(1), null));
+        assertThrows(IllegalArgumentException.class, () -> submitted.verify("case", VERIFIED, VERIFIED));
+    }
+
+    @Test
+    void profileOwnsAssertionLifecycleAndRevision() {
+        var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
+                "identity:person:synthetic", "Ada Lovelace", DECLARED);
+        var assertion = declaration(AssertionProvenance.SELF_DECLARED, null);
+        var withAssertion = profile.addAssertion(assertion, SUBMITTED);
+        assertEquals(1, withAssertion.revision());
+        assertEquals(1, withAssertion.assertions().size());
+
+        var submitted = assertion.submit(SUBMITTED);
+        var updated = withAssertion.replaceAssertion(submitted, VERIFIED);
+        assertEquals(2, updated.revision());
+        assertEquals(AssertionStatus.SUBMITTED, updated.assertions().get(0).status());
+        assertThrows(IllegalArgumentException.class, () -> updated.addAssertion(submitted, VERIFIED));
+    }
+
+    @Test
+    void archivedProfileCannotChangeAssertions() {
+        var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
+                "identity:person:synthetic", "Ada Lovelace", DECLARED).archive(SUBMITTED);
+        assertThrows(IllegalStateException.class,
+                () -> profile.addAssertion(declaration(AssertionProvenance.SELF_DECLARED, null), VERIFIED));
+    }
+
+    private ProfessionalAssertion declaration(AssertionProvenance provenance, String sourceReference) {
+        return ProfessionalAssertion.declare(new ProfessionalAssertionId(UUID.randomUUID()),
+                ProfessionalAssertionKind.ENTREPRENEUR_EXPERIENCE,
+                "Founded and operated a software company", provenance, sourceReference, DECLARED);
+    }
+}
