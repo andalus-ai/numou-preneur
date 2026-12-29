@@ -6,7 +6,7 @@ Prepare composable entrepreneur, investor and advisor profile extensions without
 ## Current result
 M3.1 records the ownership/scope gate. M3.2 now adds framework-free, optional entrepreneur, investor and advisor presentation sections to the existing profile aggregate. The cross-capability application contracts remain a separate gate; this increment does not add tenant, actor, authorization, persistence or API behavior.
 
-See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SCOPE-DECISION.md).
+See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SCOPE-DECISION.md) and [M3.3 application boundary readiness audit](../architecture/M3-APPLICATION-BOUNDARY-READINESS.md).
 
 ## Planned sequence
 
@@ -29,12 +29,16 @@ See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SC
 - No investor suitability, proof of funds, regulated status, legal representation, employment or commitment facts are modeled.
 
 ### M3.3 — Application boundary
-Only after the trusted contracts are available:
+**Current status: blocked by the M3.3 readiness audit.** Do not implement runtime application services until profile scope and released Identity, Core/Tenancy, Security and Document contracts are confirmed.
+
+After those gates are satisfied:
 - Define explicit commands/queries and application ports.
 - Require trusted actor and tenant context from canonical contracts; never accept caller-supplied IDs as authority.
 - Enforce expected revision and no-op semantics.
 - Keep repository interfaces internal to the application module.
 - Add authorization tests, privacy projection tests and tenant-isolation tests.
+
+Safe interim work is limited to behavior-neutral use-case notes, domain-only invariants and unbound contract-test scenarios; do not add guessed dependency coordinates or Preneur-owned security/tenant types.
 
 ### M3.4 — Persistence/API integration
 Only after M3.1–M3.3:
