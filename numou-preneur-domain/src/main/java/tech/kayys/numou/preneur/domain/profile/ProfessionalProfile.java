@@ -162,7 +162,7 @@ public final class ProfessionalProfile {
             List<ProfessionalAssertion> nextAssertions, Instant now) {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, nextDisplayName, nextHeadline,
-                nextBiography, nextVisibility, status, archivedAt, nextRoles, nextSkills, nextExperiences,
+                nextBiography, nextVisibility, status, archivedAt, nextRoles, nextSkills, nextExperiences, nextAssertions,
                 revision + 1, createdAt, now);
     }
 
