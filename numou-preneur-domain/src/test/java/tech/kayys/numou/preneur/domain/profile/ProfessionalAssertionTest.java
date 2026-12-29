@@ -62,6 +62,24 @@ class ProfessionalAssertionTest {
     }
 
     @Test
+    void decisionTransitionsRetainSubmissionTimeAndExposeDerivedExpiryWithoutMutatingState() {
+        var submitted = declaration(AssertionProvenance.SELF_DECLARED, null).submit(SUBMITTED);
+        var verified = submitted.verify("review:case-1", VERIFIED, EXPIRES);
+        var rejected = submitted.reject("review:case-2", VERIFIED);
+
+        assertEquals(SUBMITTED, verified.submittedAt());
+        assertEquals(SUBMITTED, rejected.submittedAt());
+        assertEquals(VERIFIED, verified.verifiedAt());
+        assertEquals(VERIFIED, rejected.rejectedAt());
+        assertEquals(AssertionStatus.EXPIRED, verified.statusAt(EXPIRES));
+        assertEquals(AssertionStatus.VERIFIED, verified.status());
+        assertEquals(AssertionStatus.REVOKED,
+                verified.revoke("revocation:case-3", EXPIRES.minusSeconds(1)).status());
+        assertThrows(IllegalStateException.class,
+                () -> verified.revoke("revocation:too-late", EXPIRES));
+    }
+
+    @Test
     void cannotVerifyBeforeSubmissionOrWithInvalidExpiry() {
         var submitted = declaration(AssertionProvenance.SELF_DECLARED, null).submit(SUBMITTED);
         assertThrows(IllegalArgumentException.class, () -> submitted.verify("case", SUBMITTED.minusSeconds(1), null));
