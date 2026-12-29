@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -118,6 +119,52 @@ class ProfessionalProfileTest {
         assertEquals(1, profile.skills().size());
         assertEquals(1, profile.revision());
         assertEquals(NOW, profile.updatedAt());
+    }
+
+    @Test
+    void careerHistoryAllowsDistinctPeriodsAtTheSameOrganizationAndPosition() {
+        var firstPeriod = new CareerExperience("Example Co", "Founder",
+                LocalDate.of(2020, 1, 1), LocalDate.of(2022, 12, 31), false);
+        var secondPeriod = new CareerExperience("Example Co", "Founder",
+                LocalDate.of(2024, 1, 1), null, true);
+
+        var profile = profile().addExperience(firstPeriod, NOW);
+        var withSecondPeriod = profile.addExperience(secondPeriod, LATER);
+
+        assertEquals(List.of(firstPeriod, secondPeriod), withSecondPeriod.experiences());
+        assertEquals(2, withSecondPeriod.revision());
+        assertSame(withSecondPeriod, withSecondPeriod.addExperience(
+                new CareerExperience("Example Co", "Founder",
+                        LocalDate.of(2024, 1, 1), null, true), LATER.plusSeconds(1)));
+        assertEquals(2, withSecondPeriod.experiences().size());
+        assertEquals(2, withSecondPeriod.revision());
+    }
+
+    @Test
+    void aggregateCollectionAccessorsAreImmutableAndPreserveInsertionOrder() {
+        var firstRole = new ProfessionalRole("FOUNDER", "Founder");
+        var secondRole = new ProfessionalRole("INVESTOR", "Investor");
+        var firstSkill = new ProfessionalSkill("STRATEGY", "Strategy",
+                ProfessionalSkill.Proficiency.ADVANCED);
+        var secondSkill = new ProfessionalSkill("FINANCE", "Finance",
+                ProfessionalSkill.Proficiency.INTERMEDIATE);
+        var firstExperience = new CareerExperience("First Co", "Founder",
+                LocalDate.of(2020, 1, 1), LocalDate.of(2021, 1, 1), false);
+        var secondExperience = new CareerExperience("Second Co", "Advisor",
+                LocalDate.of(2022, 1, 1), null, true);
+
+        var profile = profile()
+                .addRole(firstRole, NOW).addRole(secondRole, NOW)
+                .addSkill(firstSkill, NOW).addSkill(secondSkill, NOW)
+                .addExperience(firstExperience, NOW).addExperience(secondExperience, NOW);
+
+        assertEquals(List.of(firstRole, secondRole), profile.roles());
+        assertEquals(List.of(firstSkill, secondSkill), profile.skills());
+        assertEquals(List.of(firstExperience, secondExperience), profile.experiences());
+        assertThrows(UnsupportedOperationException.class, () -> profile.roles().add(
+                new ProfessionalRole("ADVISOR", "Advisor")));
+        assertThrows(UnsupportedOperationException.class, () -> profile.skills().clear());
+        assertThrows(UnsupportedOperationException.class, () -> profile.experiences().remove(0));
     }
 
     @Test
