@@ -83,6 +83,34 @@ class ProfessionalAssertionTest {
     }
 
     @Test
+    void assertionLifecycleCannotRewriteClaimOrProvenance() {
+        var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
+                "identity:person:synthetic", "Ada Lovelace", DECLARED);
+        var assertionId = new ProfessionalAssertionId(UUID.randomUUID());
+        var original = ProfessionalAssertion.declare(assertionId,
+                ProfessionalAssertionKind.ENTREPRENEUR_EXPERIENCE,
+                "Founded a software company", AssertionProvenance.SELF_DECLARED, null, DECLARED);
+        var withAssertion = profile.addAssertion(original, SUBMITTED);
+
+        var submitted = original.submit(SUBMITTED);
+        var changedStatement = ProfessionalAssertion.declare(assertionId,
+                ProfessionalAssertionKind.ENTREPRENEUR_EXPERIENCE,
+                "Founded several software companies", AssertionProvenance.SELF_DECLARED, null, DECLARED)
+                .submit(SUBMITTED);
+        var changedProvenance = ProfessionalAssertion.declare(assertionId,
+                ProfessionalAssertionKind.ENTREPRENEUR_EXPERIENCE,
+                "Founded a software company", AssertionProvenance.ORGANIZATION_ATTESTATION,
+                "organization:attestation-1", DECLARED).submit(SUBMITTED);
+
+        assertEquals(AssertionStatus.SUBMITTED,
+                withAssertion.replaceAssertion(submitted, VERIFIED).assertions().get(0).status());
+        assertThrows(IllegalArgumentException.class,
+                () -> withAssertion.replaceAssertion(changedStatement, VERIFIED));
+        assertThrows(IllegalArgumentException.class,
+                () -> withAssertion.replaceAssertion(changedProvenance, VERIFIED));
+    }
+
+    @Test
     void archivedProfileCannotChangeAssertions() {
         var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
                 "identity:person:synthetic", "Ada Lovelace", DECLARED).archive(SUBMITTED);
