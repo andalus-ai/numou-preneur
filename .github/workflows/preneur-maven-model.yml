@@ -1,0 +1,47 @@
+name: Preneur Maven Model
+
+on:
+  pull_request:
+    paths:
+      - "pom.xml"
+      - "numou-preneur-domain/**"
+      - ".github/workflows/preneur-maven-model.yml"
+  push:
+    branches: [main]
+    paths:
+      - "pom.xml"
+      - "numou-preneur-domain/**"
+      - ".github/workflows/preneur-maven-model.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preneur-maven-model-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: preneur
+      - uses: actions/checkout@v4
+        with:
+          repository: andalus-ai/numu
+          ref: main
+          path: numu-core
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Install shared Maven parent
+        run: mvn -B -ntp -f numu-core/core/parent/pom.xml install
+      - name: Validate Preneur reactor
+        run: mvn -B -ntp -f preneur/pom.xml validate
+      - name: Run Preneur domain tests
+        run: mvn -B -ntp -f preneur/pom.xml -pl numou-preneur-domain -am test
