@@ -4,9 +4,9 @@
 Prepare composable entrepreneur, investor and advisor profile extensions without creating separate account types or crossing Identity, Security, Core/Tenancy, Document or business-capability ownership.
 
 ## Current result
-M3 begins with a decision gate, not new runtime types. The current cross-capability guidance establishes important boundaries but does not yet provide a verified, released end-to-end contract set for Preneur application operations.
+M3.1 records the ownership/scope gate. M3.2 now adds framework-free, optional entrepreneur, investor and advisor presentation sections to the existing profile aggregate. The cross-capability application contracts remain a separate gate; this increment does not add tenant, actor, authorization, persistence or API behavior.
 
-See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SCOPE-DECISION.md).
+See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SCOPE-DECISION.md) and [M3.3 application boundary readiness audit](../architecture/M3-APPLICATION-BOUNDARY-READINESS.md).
 
 ## Planned sequence
 
@@ -18,22 +18,27 @@ See [Profile ownership scope decision gate](../architecture/PROFILE-OWNERSHIP-SC
 - Confirm Document evidence-link and authorization integration contract.
 - Record privacy, consent, discovery, retention, deletion, audit and migration semantics.
 
-### M3.2 — Define composable extensions
-After M3.1 approval:
+### M3.2 — Define composable extensions (implemented)
 - Keep one professional profile as the composition root.
 - Model entrepreneur, investor and advisor sections as optional, independently present extensions.
-- Permit multiple extensions on one profile; do not encode them as mutually exclusive account types.
-- Keep claims descriptive and provenance-aware.
-- Use references to Venture, Opportunity, Deal, Partnership, Workforce and Document records; do not copy their authoritative lifecycle or financial/legal state.
-- Do not model investor suitability, proof of funds, regulated status, legal representation or commitment as profile facts.
+- Permit multiple extensions on one profile; they are not mutually exclusive account types.
+- Keep fields descriptive: entrepreneur summary/focus areas/opaque venture references; investor thesis/sectors/stages of interest; advisor summary/expertise/engagement formats.
+- Bound and defensively copy section collections; reject duplicate entries and invalid text.
+- Profile mutations preserve unrelated sections, increment revision on change, retain sections through archive/restore, and treat identical updates/removals as no-ops.
+- References remain opaque strings pending a stable public contract; no referenced capability state is copied.
+- No investor suitability, proof of funds, regulated status, legal representation, employment or commitment facts are modeled.
 
 ### M3.3 — Application boundary
-Only after the trusted contracts are available:
+**Current status: blocked by the M3.3 readiness audit.** Do not implement runtime application services until profile scope and released Identity, Core/Tenancy, Security and Document contracts are confirmed.
+
+After those gates are satisfied:
 - Define explicit commands/queries and application ports.
 - Require trusted actor and tenant context from canonical contracts; never accept caller-supplied IDs as authority.
 - Enforce expected revision and no-op semantics.
 - Keep repository interfaces internal to the application module.
 - Add authorization tests, privacy projection tests and tenant-isolation tests.
+
+Safe interim work is limited to behavior-neutral use-case notes, domain-only invariants and unbound contract-test scenarios; do not add guessed dependency coordinates or Preneur-owned security/tenant types.
 
 ### M3.4 — Persistence/API integration
 Only after M3.1–M3.3:
@@ -50,4 +55,4 @@ Only after M3.1–M3.3:
 - Investor accreditation, suitability, proof-of-funds, regulated eligibility or legal-capacity determinations.
 
 ## Verification
-This documentation-only milestone does not claim compilation or tests. The current M2 draft PR remains the source branch; M3 runtime implementation is blocked on the owner decisions listed above.
+M3.2 adds domain unit tests for simultaneous section composition, no-op/revision behavior, independent removal, archive retention, defensive copies and validation. Application/API/persistence work remains blocked on M3.1 owner decisions. Build/test status must be taken from the corresponding GitHub Actions run, not inferred from authored tests.

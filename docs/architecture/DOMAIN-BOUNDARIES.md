@@ -45,6 +45,16 @@ The first implementation establishes a framework-free profile aggregate, typed p
 - Source and decision references are opaque references, not embedded documents or proof of authorization.
 - Public projections must apply field-level visibility, consent, source permissions and sensitivity policies before exposing assertion statements or references.
 
+## Composable professional sections
+- One ProfessionalProfile may independently contain entrepreneur, investor and advisor presentation sections at the same time.
+- These sections are optional descriptive presentation data, not account types, business relationships or permissions.
+- Entrepreneur section fields describe summary, focus areas and opaque venture references; Venture remains authoritative for venture lifecycle, participation and ownership.
+- Investor section fields describe a thesis and sectors/stages of interest; they must not encode proof of funds, capital commitments, suitability, accreditation or regulated eligibility.
+- Advisor section fields describe summary, expertise areas and engagement formats; they do not establish an appointment, license, employment or engagement contract.
+- Section references remain opaque until the referenced capability publishes a stable public contract. Never infer type or ownership from string shape.
+- Adding, replacing or removing a section is an aggregate mutation: preserve other sections, enforce active-profile lifecycle and revision/time invariants, and treat identical updates/removals as no-ops.
+- The sections do not change the unresolved global-versus-tenant profile ownership decision and introduce no tenant, principal, actor, persistence or authorization concepts.
+
 ## Profile composition and scope gate
 - Entrepreneur, investor and advisor sections are optional composable extensions of one professional profile; they are not mutually exclusive account types.
 - The global-versus-tenant-scoped ownership of Preneur profile data is not yet selected. Do not add tenant IDs, principal IDs, actor IDs, application services, repository ports or persistence until the owner decision and trusted contracts are explicit.
