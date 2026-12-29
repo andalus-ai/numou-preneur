@@ -45,6 +45,7 @@ class ProfessionalAssertionTest {
                 .reject("review:case-789", VERIFIED);
 
         assertEquals(AssertionStatus.REJECTED, rejected.status());
+        assertEquals(VERIFIED, rejected.rejectedAt());
         assertThrows(IllegalStateException.class, () -> rejected.verify("case", VERIFIED, null));
     }
 
@@ -170,6 +171,10 @@ class ProfessionalAssertionTest {
                 () -> withDeclared.replaceAssertion(submitted, SUBMITTED.minusNanos(1)));
         assertEquals(1, withDeclared.revision());
         assertEquals(AssertionStatus.DECLARED, withDeclared.assertions().get(0).status());
+
+        var rejected = declared.submit(SUBMITTED).reject("review:reject", VERIFIED);
+        assertThrows(IllegalArgumentException.class,
+                () -> withDeclared.replaceAssertion(rejected, VERIFIED.minusNanos(1)));
     }
 
     @Test
