@@ -45,6 +45,7 @@ class ProfessionalAssertionTest {
                 .reject("review:case-789", VERIFIED);
 
         assertEquals(AssertionStatus.REJECTED, rejected.status());
+        assertEquals(VERIFIED, rejected.rejectedAt());
         assertThrows(IllegalStateException.class, () -> rejected.verify("case", VERIFIED, null));
     }
 
@@ -56,6 +57,7 @@ class ProfessionalAssertionTest {
         var revoked = verified.revoke("revocation:case-2", VERIFIED.plusSeconds(30));
 
         assertEquals(AssertionStatus.REVOKED, revoked.status());
+        assertEquals(VERIFIED.plusSeconds(30), revoked.revokedAt());
         assertEquals(AssertionStatus.REVOKED, revoked.statusAt(VERIFIED.plusSeconds(31)));
     }
 
@@ -154,6 +156,37 @@ class ProfessionalAssertionTest {
                 "identity:person:synthetic", "Ada Lovelace", DECLARED).archive(SUBMITTED);
         assertThrows(IllegalStateException.class,
                 () -> profile.addAssertion(declaration(AssertionProvenance.SELF_DECLARED, null), VERIFIED));
+    }
+
+
+    @Test
+    void profileRejectsAssertionLifecycleEventsAfterMutationTime() {
+        var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
+                "identity:person:synthetic", "Ada Lovelace", DECLARED);
+        var declared = declaration(AssertionProvenance.SELF_DECLARED, null);
+        var withDeclared = profile.addAssertion(declared, DECLARED);
+        var submitted = declared.submit(SUBMITTED);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> withDeclared.replaceAssertion(submitted, SUBMITTED.minusNanos(1)));
+        assertEquals(1, withDeclared.revision());
+        assertEquals(AssertionStatus.DECLARED, withDeclared.assertions().get(0).status());
+
+        var rejected = declared.submit(SUBMITTED).reject("review:reject", VERIFIED);
+        assertThrows(IllegalArgumentException.class,
+                () -> withDeclared.replaceAssertion(rejected, VERIFIED.minusNanos(1)));
+    }
+
+    @Test
+    void revokedAssertionCannotBeRevokedAgainOrLoseItsRevocationTime() {
+        var revoked = declaration(AssertionProvenance.PUBLIC_REGISTRY, "registry:entry-22")
+                .submit(SUBMITTED)
+                .verify("review:case-1", VERIFIED, EXPIRES)
+                .revoke("revocation:case-2", VERIFIED.plusSeconds(30));
+
+        assertThrows(IllegalStateException.class,
+                () -> revoked.revoke("revocation:case-3", VERIFIED.plusSeconds(60)));
+        assertEquals(VERIFIED.plusSeconds(30), revoked.revokedAt());
     }
 
     private ProfessionalAssertion declaration(AssertionProvenance provenance, String sourceReference) {

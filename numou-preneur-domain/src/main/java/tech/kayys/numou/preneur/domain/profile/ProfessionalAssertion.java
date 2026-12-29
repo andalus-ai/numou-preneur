@@ -18,13 +18,15 @@ public final class ProfessionalAssertion {
     private final Instant declaredAt;
     private final Instant submittedAt;
     private final Instant verifiedAt;
+    private final Instant rejectedAt;
     private final Instant expiresAt;
+    private final Instant revokedAt;
     private final String decisionReference;
 
     private ProfessionalAssertion(ProfessionalAssertionId id, ProfessionalAssertionKind kind,
             String statement, AssertionProvenance provenance, String sourceReference,
             AssertionStatus status, Instant declaredAt, Instant submittedAt,
-            Instant verifiedAt, Instant expiresAt, String decisionReference) {
+            Instant verifiedAt, Instant rejectedAt, Instant expiresAt, Instant revokedAt, String decisionReference) {
         this.id = Objects.requireNonNull(id, "id");
         this.kind = Objects.requireNonNull(kind, "kind");
         this.statement = required(statement, "statement", 1_000);
@@ -37,7 +39,9 @@ public final class ProfessionalAssertion {
         this.declaredAt = Objects.requireNonNull(declaredAt, "declaredAt");
         this.submittedAt = submittedAt;
         this.verifiedAt = verifiedAt;
+        this.rejectedAt = rejectedAt;
         this.expiresAt = expiresAt;
+        this.revokedAt = revokedAt;
         this.decisionReference = optional(decisionReference, 300);
         if (submittedAt != null && submittedAt.isBefore(declaredAt)) {
             throw new IllegalArgumentException("submittedAt cannot precede declaredAt");
@@ -54,6 +58,18 @@ public final class ProfessionalAssertion {
         if ((status == AssertionStatus.VERIFIED || status == AssertionStatus.REVOKED) && verifiedAt == null) {
             throw new IllegalArgumentException("Verified/revoked assertions require verifiedAt");
         }
+        if ((status == AssertionStatus.REJECTED) != (rejectedAt != null)) {
+            throw new IllegalArgumentException("rejectedAt must be present exactly for rejected assertions");
+        }
+        if (rejectedAt != null && (submittedAt == null || rejectedAt.isBefore(submittedAt))) {
+            throw new IllegalArgumentException("rejectedAt must be on or after submittedAt");
+        }
+        if ((status == AssertionStatus.REVOKED) != (revokedAt != null)) {
+            throw new IllegalArgumentException("revokedAt must be present exactly for revoked assertions");
+        }
+        if (revokedAt != null && (verifiedAt == null || revokedAt.isBefore(verifiedAt))) {
+            throw new IllegalArgumentException("revokedAt must be on or after verifiedAt");
+        }
         if (status == AssertionStatus.REJECTED && (submittedAt == null || verifiedAt != null)) {
             throw new IllegalArgumentException("Rejected assertions require submission and cannot have verifiedAt");
         }
@@ -66,21 +82,21 @@ public final class ProfessionalAssertion {
     public static ProfessionalAssertion declare(ProfessionalAssertionId id, ProfessionalAssertionKind kind,
             String statement, AssertionProvenance provenance, String sourceReference, Instant now) {
         return new ProfessionalAssertion(id, kind, statement, provenance, sourceReference,
-                AssertionStatus.DECLARED, now, null, null, null, null);
+                AssertionStatus.DECLARED, now, null, null, null, null, null, null);
     }
 
     public ProfessionalAssertion submit(Instant now) {
         if (status != AssertionStatus.DECLARED) throw new IllegalStateException("Only declared assertions can be submitted");
         Objects.requireNonNull(now, "now");
         if (now.isBefore(declaredAt)) throw new IllegalArgumentException("Submission cannot precede declaration");
-        return copy(AssertionStatus.SUBMITTED, now, null, null, null);
+        return copy(AssertionStatus.SUBMITTED, now, null, null, null, null, null);
     }
 
     public ProfessionalAssertion verify(String decisionReference, Instant now, Instant expiresAt) {
         if (status != AssertionStatus.SUBMITTED) throw new IllegalStateException("Only submitted assertions can be verified");
         Objects.requireNonNull(now, "now");
         if (now.isBefore(submittedAt)) throw new IllegalArgumentException("Verification cannot precede submission");
-        return copy(AssertionStatus.VERIFIED, submittedAt, now, expiresAt,
+        return copy(AssertionStatus.VERIFIED, submittedAt, now, null, expiresAt, null,
                 required(decisionReference, "decisionReference", 300));
     }
 
@@ -88,7 +104,7 @@ public final class ProfessionalAssertion {
         if (status != AssertionStatus.SUBMITTED) throw new IllegalStateException("Only submitted assertions can be rejected");
         Objects.requireNonNull(now, "now");
         if (now.isBefore(submittedAt)) throw new IllegalArgumentException("Decision cannot precede submission");
-        return copy(AssertionStatus.REJECTED, submittedAt, null, null,
+        return copy(AssertionStatus.REJECTED, submittedAt, null, now, null, null,
                 required(decisionReference, "decisionReference", 300));
     }
 
@@ -99,7 +115,7 @@ public final class ProfessionalAssertion {
         if (expiresAt != null && !now.isBefore(expiresAt)) {
             throw new IllegalStateException("Expired assertions cannot be revoked");
         }
-        return copy(AssertionStatus.REVOKED, submittedAt, verifiedAt, expiresAt,
+        return copy(AssertionStatus.REVOKED, submittedAt, verifiedAt, null, expiresAt, now,
                 required(decisionReference, "decisionReference", 300));
     }
 
@@ -137,15 +153,26 @@ public final class ProfessionalAssertion {
             case VERIFIED -> status == AssertionStatus.REVOKED
                     && Objects.equals(submittedAt, previous.submittedAt)
                     && Objects.equals(verifiedAt, previous.verifiedAt)
-                    && Objects.equals(expiresAt, previous.expiresAt);
+                    && Objects.equals(expiresAt, previous.expiresAt)
+                    && revokedAt != null && !revokedAt.isBefore(previous.verifiedAt);
             case REJECTED, REVOKED, EXPIRED -> false;
         };
     }
 
+    Instant latestLifecycleAt() {
+        if (revokedAt != null) return revokedAt;
+        if (rejectedAt != null) return rejectedAt;
+        if (verifiedAt != null) return verifiedAt;
+        if (submittedAt != null) return submittedAt;
+        return declaredAt;
+    }
+
     private ProfessionalAssertion copy(AssertionStatus nextStatus, Instant nextSubmittedAt,
-            Instant nextVerifiedAt, Instant nextExpiresAt, String nextDecisionReference) {
+            Instant nextVerifiedAt, Instant nextRejectedAt, Instant nextExpiresAt,
+            Instant nextRevokedAt, String nextDecisionReference) {
         return new ProfessionalAssertion(id, kind, statement, provenance, sourceReference,
-                nextStatus, declaredAt, nextSubmittedAt, nextVerifiedAt, nextExpiresAt, nextDecisionReference);
+                nextStatus, declaredAt, nextSubmittedAt, nextVerifiedAt, nextRejectedAt,
+                nextExpiresAt, nextRevokedAt, nextDecisionReference);
     }
 
     private static String required(String value, String field, int max) {
@@ -173,14 +200,15 @@ public final class ProfessionalAssertion {
                 && provenance == that.provenance && Objects.equals(sourceReference, that.sourceReference)
                 && status == that.status && declaredAt.equals(that.declaredAt)
                 && Objects.equals(submittedAt, that.submittedAt) && Objects.equals(verifiedAt, that.verifiedAt)
-                && Objects.equals(expiresAt, that.expiresAt)
+                && Objects.equals(rejectedAt, that.rejectedAt) && Objects.equals(expiresAt, that.expiresAt)
+                && Objects.equals(revokedAt, that.revokedAt)
                 && Objects.equals(decisionReference, that.decisionReference);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, kind, statement, provenance, sourceReference, status,
-                declaredAt, submittedAt, verifiedAt, expiresAt, decisionReference);
+                declaredAt, submittedAt, verifiedAt, rejectedAt, expiresAt, revokedAt, decisionReference);
     }
 
     public ProfessionalAssertionId id() { return id; }
@@ -192,6 +220,8 @@ public final class ProfessionalAssertion {
     public Instant declaredAt() { return declaredAt; }
     public Instant submittedAt() { return submittedAt; }
     public Instant verifiedAt() { return verifiedAt; }
+    public Instant rejectedAt() { return rejectedAt; }
     public Instant expiresAt() { return expiresAt; }
+    public Instant revokedAt() { return revokedAt; }
     public String decisionReference() { return decisionReference; }
 }
