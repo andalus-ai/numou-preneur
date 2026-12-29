@@ -96,7 +96,7 @@ class ProfessionalProfileTest {
     }
 
     private ProfessionalProfile profile() {
-        return ProfessionalProfile.create(ProfessionalProfileId.of(UUID.randomUUID()),
+        return ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
                 "identity:person:synthetic", " Ada Lovelace ", NOW);
     }
 }
