@@ -12,6 +12,7 @@ Complement the Numou Core guidance at https://github.com/andalus-ai/numu/blob/ma
 
 ## Architecture
 - Keep domain code framework-free and persistence-free.
+- The approved Preneur scope is hybrid: `ProfessionalClaims` owns subject-global skills/career/assertions; `ProfessionalPresentation` owns tenant-local presentation/roles/sections/visibility. Treat the original `ProfessionalProfile` as compatibility-only during migration; add new behavior to the split aggregates.
 - Use domain -> application -> public contract/SPI -> adapters dependency direction.
 - Do not depend on another capability's private implementation, persistence model, database tables or internal classes.
 - Use shared Numou primitives and canonical contracts when verified; do not invent duplicate Money, tenant context, actor context, event envelope or identity lifecycle abstractions.
