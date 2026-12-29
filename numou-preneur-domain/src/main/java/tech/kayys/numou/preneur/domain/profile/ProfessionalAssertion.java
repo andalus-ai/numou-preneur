@@ -48,12 +48,18 @@ public final class ProfessionalAssertion {
         if (expiresAt != null && (verifiedAt == null || !expiresAt.isAfter(verifiedAt))) {
             throw new IllegalArgumentException("expiresAt must be after verifiedAt");
         }
+        if ((status == AssertionStatus.DECLARED) != (submittedAt == null)) {
+            throw new IllegalArgumentException("Only declared assertions may omit submittedAt");
+        }
         if ((status == AssertionStatus.VERIFIED || status == AssertionStatus.REVOKED) && verifiedAt == null) {
             throw new IllegalArgumentException("Verified/revoked assertions require verifiedAt");
         }
-        if ((status == AssertionStatus.REJECTED || status == AssertionStatus.REVOKED)
+        if (status == AssertionStatus.REJECTED && (submittedAt == null || verifiedAt != null)) {
+            throw new IllegalArgumentException("Rejected assertions require submission and cannot have verifiedAt");
+        }
+        if ((status == AssertionStatus.VERIFIED || status == AssertionStatus.REJECTED || status == AssertionStatus.REVOKED)
                 && this.decisionReference == null) {
-            throw new IllegalArgumentException("Rejected/revoked assertions require a decision reference");
+            throw new IllegalArgumentException("Verification decisions require a decision reference");
         }
     }
 
@@ -90,6 +96,9 @@ public final class ProfessionalAssertion {
         if (status != AssertionStatus.VERIFIED) throw new IllegalStateException("Only verified assertions can be revoked");
         Objects.requireNonNull(now, "now");
         if (now.isBefore(verifiedAt)) throw new IllegalArgumentException("Revocation cannot precede verification");
+        if (expiresAt != null && !now.isBefore(expiresAt)) {
+            throw new IllegalStateException("Expired assertions cannot be revoked");
+        }
         return copy(AssertionStatus.REVOKED, submittedAt, verifiedAt, expiresAt,
                 required(decisionReference, "decisionReference", 300));
     }
@@ -123,6 +132,24 @@ public final class ProfessionalAssertion {
         if (normalized.isEmpty()) return null;
         if (normalized.length() > max) throw new IllegalArgumentException("Value exceeds " + max + " characters");
         return normalized;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof ProfessionalAssertion that)) return false;
+        return id.equals(that.id) && kind == that.kind && statement.equals(that.statement)
+                && provenance == that.provenance && Objects.equals(sourceReference, that.sourceReference)
+                && status == that.status && declaredAt.equals(that.declaredAt)
+                && Objects.equals(submittedAt, that.submittedAt) && Objects.equals(verifiedAt, that.verifiedAt)
+                && Objects.equals(expiresAt, that.expiresAt)
+                && Objects.equals(decisionReference, that.decisionReference);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, kind, statement, provenance, sourceReference, status,
+                declaredAt, submittedAt, verifiedAt, expiresAt, decisionReference);
     }
 
     public ProfessionalAssertionId id() { return id; }
