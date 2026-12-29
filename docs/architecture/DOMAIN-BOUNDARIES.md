@@ -45,5 +45,12 @@ The first implementation establishes a framework-free profile aggregate, typed p
 - Source and decision references are opaque references, not embedded documents or proof of authorization.
 - Public projections must apply field-level visibility, consent, source permissions and sensitivity policies before exposing assertion statements or references.
 
+## Profile composition and scope gate
+- Entrepreneur, investor and advisor sections are optional composable extensions of one professional profile; they are not mutually exclusive account types.
+- The global-versus-tenant-scoped ownership of Preneur profile data is not yet selected. Do not add tenant IDs, principal IDs, actor IDs, application services, repository ports or persistence until the owner decision and trusted contracts are explicit.
+- Identity owns canonical Person/Organization subjects and typed subject references; Security owns principals, trusted actor context and principal-to-subject binding lifecycle; Core/Tenancy owns tenant lifecycle, context and membership; Document owns evidence document lifecycle and evidence links.
+- A subject reference, principal binding, tenant membership, profile role and verified assertion are distinct facts and must never be conflated.
+- Follow [PROFILE-OWNERSHIP-SCOPE-DECISION.md](PROFILE-OWNERSHIP-SCOPE-DECISION.md) before introducing profile scope or application integrations.
+
 ## Future extensions
-Entrepreneur, investor and advisor profiles should be composable extensions associated with one professional profile, not mutually exclusive account types. Detailed extension APIs and authorization workflows remain gated on contracts with Opportunity, Deal, Partnership, Venture, Security and Document.
+Detailed extension APIs and authorization workflows remain gated on contracts with Opportunity, Deal, Partnership, Venture, Security, Identity, Core/Tenancy and Document.
