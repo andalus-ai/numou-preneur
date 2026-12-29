@@ -60,7 +60,7 @@ The first implementation establishes a framework-free profile aggregate, typed p
 - The global-versus-tenant-scoped ownership of Preneur profile data is not yet selected. Do not add tenant IDs, principal IDs, actor IDs, application services, repository ports or persistence until the owner decision and trusted contracts are explicit.
 - Identity owns canonical Person/Organization subjects and typed subject references; Security owns principals, trusted actor context and principal-to-subject binding lifecycle; Core/Tenancy owns tenant lifecycle, context and membership; Document owns evidence document lifecycle and evidence links.
 - A subject reference, principal binding, tenant membership, profile role and verified assertion are distinct facts and must never be conflated.
-- Follow [PROFILE-OWNERSHIP-SCOPE-DECISION.md](PROFILE-OWNERSHIP-SCOPE-DECISION.md) before introducing profile scope or application integrations.
+- Follow [PROFILE-OWNERSHIP-SCOPE-DECISION.md](PROFILE-OWNERSHIP-SCOPE-DECISION.md) before introducing profile scope or application integrations. See [PROFILE-LIFECYCLE-INVARIANTS.md](PROFILE-LIFECYCLE-INVARIANTS.md) for the aggregate's timestamp, revision, assertion and archive/restore contract.
 
 ## Future extensions
 Detailed extension APIs and authorization workflows remain gated on contracts with Opportunity, Deal, Partnership, Venture, Security, Identity, Core/Tenancy and Document.
