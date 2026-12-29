@@ -231,7 +231,7 @@ public final class ProfessionalProfile {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
                 visibility, ProfileStatus.ACTIVE, null, roles, skills, experiences, assertions, entrepreneurSection, investorSection, advisorSection,
-                revision + 1, createdAt, now);
+                nextRevision(), createdAt, now);
     }
 
     private ProfessionalProfile copy(String nextDisplayName, String nextHeadline, String nextBiography,
