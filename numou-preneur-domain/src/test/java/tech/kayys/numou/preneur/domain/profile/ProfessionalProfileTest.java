@@ -31,6 +31,18 @@ class ProfessionalProfileTest {
     }
 
     @Test
+    void roleCodesAreUniqueAndExactDuplicatesAreNoOps() {
+        var founder = new ProfessionalRole("FOUNDER", "Founder");
+        var profile = profile().addRole(founder, NOW);
+
+        assertSame(profile, profile.addRole(new ProfessionalRole("founder", "Founder"), LATER));
+        assertThrows(IllegalArgumentException.class, () -> profile.addRole(
+                new ProfessionalRole("FOUNDER", "Company founder"), LATER));
+        assertEquals(1, profile.roles().size());
+        assertEquals(1, profile.revision());
+    }
+
+    @Test
     void noOpMutationDoesNotAdvanceRevision() {
         var profile = profile();
         assertSame(profile, profile.changeVisibility(ProfileVisibility.PRIVATE, NOW));
