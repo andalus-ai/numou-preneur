@@ -97,7 +97,7 @@ public final class ProfessionalProfile {
         if (roles.contains(role)) return this;
         List<ProfessionalRole> next = new ArrayList<>(roles);
         next.add(role);
-        return copy(displayName, headline, biography, visibility, next, skills, experiences, assertions, now);
+        return copy(displayName, headline, biography, visibility, next, skills, experiences, assertions, entrepreneurSection, investorSection, advisorSection, now);
     }
 
     public ProfessionalProfile addSkill(ProfessionalSkill skill, Instant now) {
@@ -108,7 +108,7 @@ public final class ProfessionalProfile {
         }
         List<ProfessionalSkill> next = new ArrayList<>(skills);
         next.add(skill);
-        return copy(displayName, headline, biography, visibility, roles, next, experiences, assertions, now);
+        return copy(displayName, headline, biography, visibility, roles, next, experiences, assertions, entrepreneurSection, investorSection, advisorSection, now);
     }
 
     public ProfessionalProfile addExperience(CareerExperience experience, Instant now) {
@@ -117,7 +117,7 @@ public final class ProfessionalProfile {
         if (experiences.contains(experience)) return this;
         List<CareerExperience> next = new ArrayList<>(experiences);
         next.add(experience);
-        return copy(displayName, headline, biography, visibility, roles, skills, next, assertions, now);
+        return copy(displayName, headline, biography, visibility, roles, skills, next, assertions, entrepreneurSection, investorSection, advisorSection, now);
     }
 
     public ProfessionalProfile addAssertion(ProfessionalAssertion assertion, Instant now) {
