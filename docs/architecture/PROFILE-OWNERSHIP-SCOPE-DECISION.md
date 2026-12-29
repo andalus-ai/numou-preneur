@@ -70,3 +70,59 @@ No model is selected by this ADR. Similar-looking IDs or profile fields must not
 
 ## Exit criteria
 M3 may proceed to application/API design only when the above decisions are recorded with exact released artifact coordinates and compatibility constraints. Until then, documentation and framework-free domain refinements are allowed; persistence and authorization behavior are not.
+
+
+## M3.4 cross-capability evidence refresh
+
+The following evidence was checked during the M3.4 decision preparation:
+
+| Capability | Current evidence | Implication for Preneur |
+|---|---|---|
+| Identity | Identity contributor guidance says PersonProfile and OrganizationProfile application operations require explicit tenant context and Security authorization. Canonical subjects and typed subject references remain Identity-owned. The root reactor and contract guidance are still on `0.1.0-SNAPSHOT`; an independently released immutable consumer artifact was not verified in this audit. | Preneur may reference canonical subjects, but must not infer that canonical subject ownership makes every profile operation global or bypass Identity's tenant authorization model. |
+| Security | Security's binding lifecycle explicitly scopes principal-to-subject bindings to a verified tenant. The binding is association metadata only and grants no membership or resource permission. Security's own design still calls for a split between proof consumption and Identity subject resolution. | A tenant-scoped binding is not a global profile key. Preneur must not use binding existence as proof of tenant membership, profile ownership or authorization. |
+| Core/Tenancy | The separate `numou-tenancy` repository README identifies itself as transitional staging; it says the canonical source remains `andalus-ai/numu` under `tenancy/`. The canonical source contracts and a stable published SPI were not verified in this pass. | Do not base Preneur integration on the staging repository or its snapshot coordinates. Obtain the current source-monorepo contract and owner confirmation. |
+| Document | Document architecture requires explicit tenant ownership for evidence links and tenant-scoped repository/authorization checks. | Evidence links remain tenant-scoped even if a future Preneur claim is subject-global. A global claim must not imply globally accessible evidence. |
+
+These findings refine the integration gates but do not settle the product-level scope of Preneur data. In particular, Identity's tenant-authorized profile operations are not evidence that Preneur itself must be tenant-scoped, and Security's tenant-scoped subject binding is not evidence that a canonical Identity subject is tenant-owned.
+
+## M3.4 product/domain proposal — hybrid, pending approval
+
+**Proposed direction for product/domain-owner review: hybrid subject-global claims plus tenant-local presentation. This is a recommendation, not an approved decision.**
+
+Rationale:
+- A canonical Person/Organization subject may participate in multiple Numou tenants and capabilities; duplicating professional history and skills independently in every tenant risks inconsistent claims.
+- Tenant-local presentation allows each tenant or product context to control its own headline, biography, descriptive role emphasis, entrepreneur/investor/advisor sections and visibility choices.
+- A subject-global claim does not mean public or cross-tenant disclosure. Global claims should default to private, and every read/discovery path must apply explicit consent, purpose, field-level visibility, tenant policy and source permissions.
+- Evidence and proofing remain separately governed. Tenant-owned Document evidence links do not become globally readable because a claim is stored at subject scope.
+
+### Candidate ownership split
+
+| Data | Candidate scope | Notes |
+|---|---|---|
+| Canonical Person/Organization identity | Identity subject scope | Preneur stores only a typed opaque reference; no duplicate legal/canonical identity fields. |
+| Professional skill and career claims | Subject-global claim scope | Claims remain provenance-aware and may be private; tenant-specific evidence references retain their own scope. |
+| Professional assertions and lifecycle | Subject-global claim scope | Verification authority and evidence remain external; visibility is separately controlled. |
+| Display name, headline and biography | Tenant-local presentation | Avoid a single tenant's branding or presentation preference becoming another tenant's truth. |
+| Descriptive professional roles | Tenant-local presentation by default | Contextual emphasis is not a credential, appointment or authorization. Revisit only with a clear cross-tenant semantic contract. |
+| Entrepreneur/investor/advisor sections | Tenant-local presentation | These are context-specific descriptive sections, not account types or legal/financial status. |
+| Visibility and discovery preferences | Tenant-local policy/input | Never treat a single global visibility flag as sufficient authorization for all consumers. |
+| Venture, opportunity, deal and partnership references | Opaque references to owning capabilities | Tenant and resource authorization remains with the owning capability. |
+| Evidence/document links | Document-owned and tenant-scoped | Preneur may retain typed references only after Document/Security publish a stable, authorized integration contract. |
+
+### Consequences if hybrid is approved
+
+The current `ProfessionalProfile` aggregate combines subject reference, presentation fields, claims, assertions and tenant-agnostic visibility. It must not simply gain a nullable tenant ID. Before application/persistence work, the domain design should be revised into clearly separate subject-global claim and tenant-local presentation models, with explicit aggregate identity, revision, lifecycle and consistency rules.
+
+A subject-global claim can be referenced by more than one tenant presentation, but no tenant presentation may mutate another tenant's presentation. A tenant must not be able to change a global claim without the approved subject-owner authorization policy. Cross-tenant discovery must be opt-in and field-scoped; default-deny is required when consent or authorization evidence is missing.
+
+### Approval still required
+
+The hybrid proposal is not selected until the product/domain owner and the Identity, Security, Core/Tenancy and Document owners explicitly approve:
+1. Whether professional claims are subject-global, and which claim categories qualify.
+2. Which presentation fields are tenant-local and whether any fields need tenant-global shared templates.
+3. Who may create, amend, verify, withdraw and disclose subject-global claims.
+4. How consent, revocation, subject merge/deletion, tenant offboarding, retention and legal holds interact.
+5. Whether public profile discovery exists independently of tenant membership, and which explicit policy governs it.
+6. The exact released public artifacts and contract versions for Identity subject references, Security trusted actor context, Tenancy context/membership and Document evidence links.
+
+Until approval, the implementation gate remains unchanged: no tenant/principal/actor fields, application services, repository ports, persistence, REST, search projections or migrations.
