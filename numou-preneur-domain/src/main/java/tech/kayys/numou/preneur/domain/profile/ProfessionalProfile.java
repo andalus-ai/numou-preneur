@@ -123,6 +123,12 @@ public final class ProfessionalProfile {
     public ProfessionalProfile addAssertion(ProfessionalAssertion assertion, Instant now) {
         ensureActive();
         Objects.requireNonNull(assertion, "assertion");
+        if (assertion.status() != AssertionStatus.DECLARED) {
+            throw new IllegalArgumentException("New assertions must enter the profile in DECLARED status");
+        }
+        if (assertion.declaredAt().isAfter(Objects.requireNonNull(now, "now"))) {
+            throw new IllegalArgumentException("Assertion declaration cannot be after the profile mutation time");
+        }
         if (assertions.stream().anyMatch(existing -> existing.id().equals(assertion.id()))) {
             throw new IllegalArgumentException("An assertion with this identifier already exists");
         }
@@ -140,7 +146,11 @@ public final class ProfessionalProfile {
             if (next.get(i).id().equals(assertion.id())) { index = i; break; }
         }
         if (index < 0) throw new IllegalArgumentException("Assertion does not belong to this profile");
-        if (next.get(index).equals(assertion)) return this;
+        ProfessionalAssertion current = next.get(index);
+        if (!current.hasSameClaimAs(assertion)) {
+            throw new IllegalArgumentException("Assertion claim identity and provenance are immutable");
+        }
+        if (current.equals(assertion)) return this;
         next.set(index, assertion);
         return copy(displayName, headline, biography, visibility, roles, skills, experiences, next, entrepreneurSection, investorSection, advisorSection, now);
     }

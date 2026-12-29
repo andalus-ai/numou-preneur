@@ -83,6 +83,49 @@ class ProfessionalAssertionTest {
     }
 
     @Test
+    void newAssertionsMustBeDeclaredAndCannotBeBackdatedIntoFuture() {
+        var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
+                "identity:person:synthetic", "Ada Lovelace", DECLARED);
+        var submitted = declaration(AssertionProvenance.SELF_DECLARED, null).submit(SUBMITTED);
+        var futureDeclared = ProfessionalAssertion.declare(new ProfessionalAssertionId(UUID.randomUUID()),
+                ProfessionalAssertionKind.QUALIFICATION, "A qualification",
+                AssertionProvenance.SELF_DECLARED, null, VERIFIED);
+
+        assertThrows(IllegalArgumentException.class, () -> profile.addAssertion(submitted, VERIFIED));
+        assertThrows(IllegalArgumentException.class, () -> profile.addAssertion(futureDeclared, SUBMITTED));
+        assertEquals(0, profile.assertions().size());
+        assertEquals(0, profile.revision());
+    }
+
+    @Test
+    void assertionLifecycleCannotRewriteClaimOrProvenance() {
+        var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
+                "identity:person:synthetic", "Ada Lovelace", DECLARED);
+        var assertionId = new ProfessionalAssertionId(UUID.randomUUID());
+        var original = ProfessionalAssertion.declare(assertionId,
+                ProfessionalAssertionKind.ENTREPRENEUR_EXPERIENCE,
+                "Founded a software company", AssertionProvenance.SELF_DECLARED, null, DECLARED);
+        var withAssertion = profile.addAssertion(original, SUBMITTED);
+
+        var submitted = original.submit(SUBMITTED);
+        var changedStatement = ProfessionalAssertion.declare(assertionId,
+                ProfessionalAssertionKind.ENTREPRENEUR_EXPERIENCE,
+                "Founded several software companies", AssertionProvenance.SELF_DECLARED, null, DECLARED)
+                .submit(SUBMITTED);
+        var changedProvenance = ProfessionalAssertion.declare(assertionId,
+                ProfessionalAssertionKind.ENTREPRENEUR_EXPERIENCE,
+                "Founded a software company", AssertionProvenance.ORGANIZATION_ATTESTATION,
+                "organization:attestation-1", DECLARED).submit(SUBMITTED);
+
+        assertEquals(AssertionStatus.SUBMITTED,
+                withAssertion.replaceAssertion(submitted, VERIFIED).assertions().get(0).status());
+        assertThrows(IllegalArgumentException.class,
+                () -> withAssertion.replaceAssertion(changedStatement, VERIFIED));
+        assertThrows(IllegalArgumentException.class,
+                () -> withAssertion.replaceAssertion(changedProvenance, VERIFIED));
+    }
+
+    @Test
     void archivedProfileCannotChangeAssertions() {
         var profile = ProfessionalProfile.create(new ProfessionalProfileId(UUID.randomUUID()),
                 "identity:person:synthetic", "Ada Lovelace", DECLARED).archive(SUBMITTED);

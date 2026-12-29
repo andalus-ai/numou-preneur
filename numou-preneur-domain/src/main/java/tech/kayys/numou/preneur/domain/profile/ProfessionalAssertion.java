@@ -111,6 +111,20 @@ public final class ProfessionalAssertion {
         return status;
     }
 
+    /**
+     * Returns whether another lifecycle snapshot represents this same immutable claim.
+     * Lifecycle timestamps and decision metadata may change; claim identity and provenance may not.
+     */
+    boolean hasSameClaimAs(ProfessionalAssertion other) {
+        return other != null
+                && id.equals(other.id)
+                && kind == other.kind
+                && statement.equals(other.statement)
+                && provenance == other.provenance
+                && Objects.equals(sourceReference, other.sourceReference)
+                && declaredAt.equals(other.declaredAt);
+    }
+
     private ProfessionalAssertion copy(AssertionStatus nextStatus, Instant nextSubmittedAt,
             Instant nextVerifiedAt, Instant nextExpiresAt, String nextDecisionReference) {
         return new ProfessionalAssertion(id, kind, statement, provenance, sourceReference,
