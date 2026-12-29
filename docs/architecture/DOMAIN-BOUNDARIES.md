@@ -34,5 +34,16 @@ Numou Preneur owns professional and entrepreneurial presentation: profile, caree
 ## Initial implementation scope
 The first implementation establishes a framework-free profile aggregate, typed profile identifiers, descriptive roles, skills, career experience and visibility preferences. It deliberately excludes persistence, REST, search, social interactions, credential verification, investor suitability, deal and partnership behavior.
 
+## Professional assertions
+- Preneur owns the claim statement, category, provenance classification, assertion lifecycle and opaque source/decision references.
+- Provenance (SELF_DECLARED, ORGANIZATION_ATTESTATION, DOCUMENT_REFERENCE, PUBLIC_REGISTRY) records origin, not truth.
+- A claim starts as DECLARED; submission is distinct from verification. Verification and rejection require an external decision reference.
+- Verification authority, reviewer identity, evidence bytes, issuer registry, document access control and legal qualification rules remain outside Preneur.
+- Verified assertions may have an expiry instant; consumers must use the time-aware status when presenting or relying on a claim.
+- Rejection and revocation are distinct outcomes. Revocation requires a prior verification.
+- Assertion categories describe entrepreneur, investor and advisor experience; they do not establish investment capacity, proof of funds, regulated status, legal authority, employment, or contractual commitment.
+- Source and decision references are opaque references, not embedded documents or proof of authorization.
+- Public projections must apply field-level visibility, consent, source permissions and sensitivity policies before exposing assertion statements or references.
+
 ## Future extensions
-Entrepreneur, investor and advisor profiles should be composable extensions associated with one professional profile, not mutually exclusive account types. Add their detailed invariants and APIs only after contracts with Opportunity, Deal, Partnership, Venture, Security and Document are reviewed.
+Entrepreneur, investor and advisor profiles should be composable extensions associated with one professional profile, not mutually exclusive account types. Detailed extension APIs and authorization workflows remain gated on contracts with Opportunity, Deal, Partnership, Venture, Security and Document.
