@@ -9,12 +9,15 @@ import org.junit.jupiter.api.Test;
 
 class ProfessionalProfileTest {
     private static final Instant NOW = Instant.parse("2026-12-29T00:00:00Z");
+    private static final Instant LATER = NOW.plusSeconds(60);
 
     @Test
-    void createsPrivateProfileWithRevisionZero() {
+    void createsPrivateActiveProfileWithRevisionZero() {
         var profile = profile();
         assertEquals("Ada Lovelace", profile.displayName());
         assertEquals(ProfileVisibility.PRIVATE, profile.visibility());
+        assertEquals(ProfileStatus.ACTIVE, profile.status());
+        assertNull(profile.archivedAt());
         assertEquals(0, profile.revision());
     }
 
@@ -31,7 +34,51 @@ class ProfessionalProfileTest {
     void noOpMutationDoesNotAdvanceRevision() {
         var profile = profile();
         assertSame(profile, profile.changeVisibility(ProfileVisibility.PRIVATE, NOW));
+        assertSame(profile, profile.updateDisplayName("Ada Lovelace", NOW));
         assertEquals(0, profile.revision());
+    }
+
+    @Test
+    void updatesDisplayNameAndRevision() {
+        var updated = profile().updateDisplayName("Ada Byron", LATER);
+        assertEquals("Ada Byron", updated.displayName());
+        assertEquals(1, updated.revision());
+        assertEquals(LATER, updated.updatedAt());
+    }
+
+    @Test
+    void archiveIsReversibleAndRetainsProfileData() {
+        var original = profile().addRole(new ProfessionalRole("FOUNDER", "Founder"), NOW);
+        var archived = original.archive(LATER);
+
+        assertEquals(ProfileStatus.ARCHIVED, archived.status());
+        assertEquals(LATER, archived.archivedAt());
+        assertEquals(original.roles(), archived.roles());
+        assertEquals(original.canonicalSubjectReference(), archived.canonicalSubjectReference());
+        assertEquals(original.revision() + 1, archived.revision());
+        assertThrows(IllegalStateException.class,
+                () -> archived.updateDisplayName("Ada Byron", LATER));
+
+        var restored = archived.restore(LATER.plusSeconds(60));
+        assertEquals(ProfileStatus.ACTIVE, restored.status());
+        assertNull(restored.archivedAt());
+        assertEquals(original.roles(), restored.roles());
+        assertEquals(archived.revision() + 1, restored.revision());
+    }
+
+    @Test
+    void repeatedArchiveAndRestoreAreNoOps() {
+        var profile = profile();
+        assertSame(profile, profile.restore(NOW));
+        var archived = profile.archive(LATER);
+        assertSame(archived, archived.archive(LATER.plusSeconds(60)));
+    }
+
+    @Test
+    void rejectsMutationTimeBeforeLastUpdate() {
+        var updated = profile().updateDisplayName("Ada Byron", LATER);
+        assertThrows(IllegalArgumentException.class,
+                () -> updated.archive(NOW));
     }
 
     @Test
