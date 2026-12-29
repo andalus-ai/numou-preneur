@@ -85,9 +85,9 @@ The following evidence was checked during the M3.4 decision preparation:
 
 These findings refine the integration gates but do not settle the product-level scope of Preneur data. In particular, Identity's tenant-authorized profile operations are not evidence that Preneur itself must be tenant-scoped, and Security's tenant-scoped subject binding is not evidence that a canonical Identity subject is tenant-owned.
 
-## M3.4 product/domain proposal — hybrid, pending approval
+## M3.4 product/domain decision — hybrid approved
 
-**Proposed direction for product/domain-owner review: hybrid subject-global claims plus tenant-local presentation. This is a recommendation, not an approved decision.**
+**Decision: approved by the product/domain owner on 2026-12-30.** The hybrid model is the target architecture for subsequent domain evolution. Approval selects the ownership split; it does not approve application authorization, persistence, public discovery, or unverified cross-capability contracts.
 
 Rationale:
 - A canonical Person/Organization subject may participate in multiple Numou tenants and capabilities; duplicating professional history and skills independently in every tenant risks inconsistent claims.
@@ -115,9 +115,9 @@ The current `ProfessionalProfile` aggregate combines subject reference, presenta
 
 A subject-global claim can be referenced by more than one tenant presentation, but no tenant presentation may mutate another tenant's presentation. A tenant must not be able to change a global claim without the approved subject-owner authorization policy. Cross-tenant discovery must be opt-in and field-scoped; default-deny is required when consent or authorization evidence is missing.
 
-### Approval still required
+### Remaining integration approvals and gates
 
-The hybrid proposal is not selected until the product/domain owner and the Identity, Security, Core/Tenancy and Document owners explicitly approve:
+The ownership decision is selected. Before application/persistence integration, the Identity, Security, Core/Tenancy and Document owners must still explicitly approve:
 1. Whether professional claims are subject-global, and which claim categories qualify.
 2. Which presentation fields are tenant-local and whether any fields need tenant-global shared templates.
 3. Who may create, amend, verify, withdraw and disclose subject-global claims.
@@ -125,4 +125,18 @@ The hybrid proposal is not selected until the product/domain owner and the Ident
 5. Whether public profile discovery exists independently of tenant membership, and which explicit policy governs it.
 6. The exact released public artifacts and contract versions for Identity subject references, Security trusted actor context, Tenancy context/membership and Document evidence links.
 
-Until approval, the implementation gate remains unchanged: no tenant/principal/actor fields, application services, repository ports, persistence, REST, search projections or migrations.
+The next domain increment introduces separate claims and presentation aggregates without adding tenant/principal/actor fields or integrations. Application services, repository ports, persistence, REST, search projections and migrations remain gated on the exact trusted contracts and owner approvals listed above.
+
+
+## M3.5 approved domain split
+
+The first implementation increment adds two separate framework-free aggregates alongside the existing `ProfessionalProfile` compatibility aggregate:
+
+- `ProfessionalClaims` (`ProfessionalClaimsId`) owns subject-global skills, career experiences and professional assertions. It deliberately excludes presentation fields, visibility and tenant identifiers.
+- `ProfessionalPresentation` (`ProfessionalPresentationId`) owns tenant-local display name, headline, biography, descriptive roles, entrepreneur/investor/advisor sections and visibility preference. It deliberately excludes skills, career history and assertions.
+
+Both aggregates retain independent revisions, timestamps and reversible archive lifecycles. Exact duplicate additions/updates are no-ops; conflicting normalized codes and invalid assertion transitions are rejected. Each aggregate references the same opaque canonical subject reference, but that reference is not an authorization credential.
+
+The legacy `ProfessionalProfile` remains in place during an explicit compatibility/migration period. It is not the target aggregate model and must not receive new scope-specific fields. This increment does not yet provide a cross-aggregate transaction, migration mapper, tenant repository key, or application service. Tenant isolation must be derived from verified Core/Tenancy context at the future application/repository boundary; callers must not choose a tenant by supplying an arbitrary string to this domain model.
+
+Claims being subject-global does not make them publicly readable or universally mutable. Subject-owner authorization, consent, purpose limitation, field-level disclosure, revocation, tenant offboarding, retention, deletion/merge, and Document evidence access remain separate policy/integration concerns.
