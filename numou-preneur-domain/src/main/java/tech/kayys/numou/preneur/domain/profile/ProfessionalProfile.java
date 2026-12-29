@@ -110,7 +110,12 @@ public final class ProfessionalProfile {
     public ProfessionalProfile addSkill(ProfessionalSkill skill, Instant now) {
         ensureActive();
         Objects.requireNonNull(skill, "skill");
-        if (skills.stream().anyMatch(existing -> existing.code().equals(skill.code()))) {
+        ProfessionalSkill existing = skills.stream()
+                .filter(candidate -> candidate.code().equals(skill.code()))
+                .findFirst()
+                .orElse(null);
+        if (existing != null) {
+            if (existing.equals(skill)) return this;
             throw new IllegalArgumentException("A skill with this code already exists");
         }
         List<ProfessionalSkill> next = new ArrayList<>(skills);
