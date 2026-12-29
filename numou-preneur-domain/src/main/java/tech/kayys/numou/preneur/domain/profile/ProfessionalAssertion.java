@@ -52,30 +52,43 @@ public final class ProfessionalAssertion {
         if (expiresAt != null && (verifiedAt == null || !expiresAt.isAfter(verifiedAt))) {
             throw new IllegalArgumentException("expiresAt must be after verifiedAt");
         }
-        if ((status == AssertionStatus.DECLARED) != (submittedAt == null)) {
-            throw new IllegalArgumentException("Only declared assertions may omit submittedAt");
-        }
-        if ((status == AssertionStatus.VERIFIED || status == AssertionStatus.REVOKED) && verifiedAt == null) {
-            throw new IllegalArgumentException("Verified/revoked assertions require verifiedAt");
-        }
-        if ((status == AssertionStatus.REJECTED) != (rejectedAt != null)) {
-            throw new IllegalArgumentException("rejectedAt must be present exactly for rejected assertions");
-        }
-        if (rejectedAt != null && (submittedAt == null || rejectedAt.isBefore(submittedAt))) {
-            throw new IllegalArgumentException("rejectedAt must be on or after submittedAt");
-        }
-        if ((status == AssertionStatus.REVOKED) != (revokedAt != null)) {
-            throw new IllegalArgumentException("revokedAt must be present exactly for revoked assertions");
-        }
-        if (revokedAt != null && (verifiedAt == null || revokedAt.isBefore(verifiedAt))) {
-            throw new IllegalArgumentException("revokedAt must be on or after verifiedAt");
-        }
-        if (status == AssertionStatus.REJECTED && (submittedAt == null || verifiedAt != null)) {
-            throw new IllegalArgumentException("Rejected assertions require submission and cannot have verifiedAt");
-        }
-        if ((status == AssertionStatus.VERIFIED || status == AssertionStatus.REJECTED || status == AssertionStatus.REVOKED)
-                && this.decisionReference == null) {
-            throw new IllegalArgumentException("Verification decisions require a decision reference");
+        validateStateShape();
+    }
+
+    private void validateStateShape() {
+        switch (status) {
+            case DECLARED -> {
+                if (submittedAt != null || verifiedAt != null || rejectedAt != null
+                        || expiresAt != null || revokedAt != null || decisionReference != null) {
+                    throw new IllegalArgumentException("Declared assertions cannot contain later lifecycle data");
+                }
+            }
+            case SUBMITTED -> {
+                if (verifiedAt != null || rejectedAt != null || expiresAt != null
+                        || revokedAt != null || decisionReference != null) {
+                    throw new IllegalArgumentException("Submitted assertions cannot contain decision data");
+                }
+            }
+            case VERIFIED -> {
+                if (verifiedAt == null || rejectedAt != null || revokedAt != null
+                        || decisionReference == null) {
+                    throw new IllegalArgumentException("Verified assertions require only verification decision data");
+                }
+            }
+            case REJECTED -> {
+                if (rejectedAt == null || verifiedAt != null || expiresAt != null
+                        || revokedAt != null || decisionReference == null) {
+                    throw new IllegalArgumentException("Rejected assertions require only rejection decision data");
+                }
+            }
+            case REVOKED -> {
+                if (verifiedAt == null || revokedAt == null || rejectedAt != null
+                        || decisionReference == null
+                        || (expiresAt != null && !revokedAt.isBefore(expiresAt))) {
+                    throw new IllegalArgumentException("Revoked assertions require a valid revocation after verification and before expiry");
+                }
+            }
+            case EXPIRED -> throw new IllegalArgumentException("EXPIRED is derived by statusAt and cannot be persisted as a lifecycle state");
         }
     }
 
@@ -149,7 +162,8 @@ public final class ProfessionalAssertion {
         if (previous == null || !hasSameClaimAs(previous)) return false;
         return switch (previous.status) {
             case DECLARED -> status == AssertionStatus.SUBMITTED;
-            case SUBMITTED -> status == AssertionStatus.VERIFIED || status == AssertionStatus.REJECTED;
+            case SUBMITTED -> (status == AssertionStatus.VERIFIED || status == AssertionStatus.REJECTED)
+                    && Objects.equals(submittedAt, previous.submittedAt);
             case VERIFIED -> status == AssertionStatus.REVOKED
                     && Objects.equals(submittedAt, previous.submittedAt)
                     && Objects.equals(verifiedAt, previous.verifiedAt)
