@@ -1,0 +1,36 @@
+# Numou Preneur Contributor Guidance
+
+Complement the Numou Core guidance at https://github.com/andalus-ai/numu/blob/main/AGENTS.md.
+
+## Mission and ownership
+- Own professional and entrepreneurial profile information: career and experience claims, skills/expertise, entrepreneur/investor/advisor profile extensions, professional portfolio references, collaboration preferences, and evidence-backed professional assertions.
+- Do not own canonical person/organization identity, authentication, authorization policy, tenant lifecycle, social graph/feed/messaging, opportunity listings, deal negotiation, partnership contracts, venture lifecycle, workforce employment, or financial commitments.
+- Reference canonical subjects through an opaque canonical subject reference supplied by Numou Identity. Never create a parallel Person, Organization, User, principal, credential, or tenant model.
+- A profile role is descriptive, not an authorization grant, employment relationship, legal capacity, partner appointment, investor qualification, or contractual commitment.
+- Investor interest/capacity claims are not investment offers, commitments, proof of funds, suitability determinations, or regulatory eligibility.
+- Distinguish self-declared, organization-confirmed, document-evidenced, independently verified, expired, rejected and revoked states.
+
+## Architecture
+- Keep domain code framework-free and persistence-free.
+- Use domain -> application -> public contract/SPI -> adapters dependency direction.
+- Do not depend on another capability's private implementation, persistence model, database tables or internal classes.
+- Use shared Numou primitives and canonical contracts when verified; do not invent duplicate Money, tenant context, actor context, event envelope or identity lifecycle abstractions.
+- Cross-capability integrations use explicit versioned contracts and events. Avoid synchronous fan-out for discovery; consumers should build privacy-aware projections.
+- Keep jurisdictional, regulatory, industry and religious policies optional, versioned and owned by their appropriate capabilities. Preneur is neutral by default.
+- No-op updates must not create revisions/events. Mutations require explicit time and expected revision where concurrency matters.
+- Profile visibility never replaces authorization. Every read/write must enforce trusted tenant/actor context and policy at the application boundary.
+
+## Privacy and lifecycle
+- Collect only data needed for a stated profile purpose.
+- Sensitive investor information and private evidence must never become public through profile publication or search indexing.
+- Portfolio entries and venture/project references must respect source-domain permissions and confidentiality.
+- Profile archival/deletion is distinct from canonical identity deletion and must respect retention and audit obligations.
+- Do not log private contact data, sensitive financial claims, identity evidence or confidential portfolio content. Use synthetic test data.
+
+## Engineering
+- Inspect existing Numou contracts and consumers before adding dependencies or adapters.
+- Preserve published artifact coordinates and public behavior unless a migration is explicitly planned.
+- Add tests for validation, lifecycle transitions, revision behavior and reconstitution.
+- Do not add persistence/API/runtime modules until transaction, authorization, tenant scope, migration and compatibility contracts are explicit.
+- Report tests actually run. Do not claim compilation, publication, deployment or production readiness without evidence.
+- Do not merge PRs or make destructive changes without explicit authorization.
