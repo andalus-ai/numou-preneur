@@ -94,7 +94,14 @@ public final class ProfessionalProfile {
     public ProfessionalProfile addRole(ProfessionalRole role, Instant now) {
         ensureActive();
         Objects.requireNonNull(role, "role");
-        if (roles.contains(role)) return this;
+        ProfessionalRole existing = roles.stream()
+                .filter(candidate -> candidate.code().equals(role.code()))
+                .findFirst()
+                .orElse(null);
+        if (existing != null) {
+            if (existing.equals(role)) return this;
+            throw new IllegalArgumentException("A role with this code already exists");
+        }
         List<ProfessionalRole> next = new ArrayList<>(roles);
         next.add(role);
         return copy(displayName, headline, biography, visibility, next, skills, experiences, assertions, entrepreneurSection, investorSection, advisorSection, now);
