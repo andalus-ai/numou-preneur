@@ -177,9 +177,11 @@ class ProfessionalProfileTest {
                 LocalDate.of(2022, 1, 1), LocalDate.of(2023, 1, 1), false);
 
         var profile = profile().addRole(firstRole, NOW).addRole(secondRole, LATER)
-                .addSkill(firstSkill, NOW).addSkill(secondSkill, LATER)
-                .addExperience(firstExperience, NOW).addExperience(secondExperience, LATER);
-        var restored = profile.archive(LATER.plusSeconds(60)).restore(LATER.plusSeconds(120));
+                .addSkill(firstSkill, LATER.plusSeconds(60))
+                .addSkill(secondSkill, LATER.plusSeconds(120))
+                .addExperience(firstExperience, LATER.plusSeconds(180))
+                .addExperience(secondExperience, LATER.plusSeconds(240));
+        var restored = profile.archive(LATER.plusSeconds(300)).restore(LATER.plusSeconds(360));
 
         assertEquals(java.util.List.of(firstRole, secondRole), restored.roles());
         assertEquals(java.util.List.of(firstSkill, secondSkill), restored.skills());
