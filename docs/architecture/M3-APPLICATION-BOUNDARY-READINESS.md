@@ -1,92 +1,121 @@
-# M3.3 — Application boundary readiness audit
+# M3.3 — Cross-repository application boundary readiness audit
 
 ## Status
 
-**Blocked — contract and product decisions are not yet sufficient for a safe application boundary.**
+**Partially verified — runtime application implementation remains blocked.**
 
-This audit records what was verified in the current `andalus-ai/numu` source tree on 2026-12-29. It is not a claim that the wider Numou ecosystem has no Identity or Security repositories; the audit is limited to the accessible Numou repository tree and published documentation inspected for this milestone.
+This revision corrects the earlier source audit by inspecting the actual capability repositories, not only the Numou catalog repository. Source refs inspected on 2026-12-29:
 
-## Findings
+- `andalus-ai/numou-preneur:main`
+- `andalus-ai/numou-identity:main`
+- `andalus-ai/numou-security:main`
+- `andalus-ai/numou-tenancy:main`
+- `andalus-ai/numou-document:main`
 
-### 1. Profile ownership scope remains undecided
+This is a source/POM/documentation audit. It does not establish that artifacts were published to GitHub Packages, that deployed applications use these exact revisions, or that owner decisions have been approved.
 
-Preneur's M3.1 decision record still leaves three materially different models open:
+## Verified contracts and limitations
 
-- Subject-global professional profile.
-- Tenant-scoped professional presentation.
-- Hybrid global claims plus tenant-local presentation.
+### 1. Identity canonical subject reference exists in source
 
-No product/domain owner selection or field-by-field scope decision is recorded. This blocks repository key design, uniqueness constraints, command authorization policy, discovery projections and deletion/retention behavior.
+Repository: `numou-identity`
 
-### 2. Identity subject contract: guidance exists; released consumer contract is unverified
+- Artifact: `tech.kayys.numou:numou-identity-contract`
+- Source type: `tech.kayys.numou.identity.contract.subject.CanonicalSubjectReference`
+- Shape: `UUID subjectId` plus stable lower-case `subjectType` (`person` or `organization`).
+- Contract is framework-free and has no Identity aggregate, persistence, Security, Tenancy or Foundation runtime dependency.
+- It explicitly does not prove authentication, principal ownership, tenant membership, representative authority or authorization.
 
-Numou architecture guidance identifies Ecosystem Party as the intended canonical cross-domain identity owner and explicitly prohibits implicit UUID equivalence between `PersonRef` and `PartyId`. The identity mapping decision also records that the inspected Party foundation does not yet prove a complete Party aggregate/repository/persistence contract.
+**Release limitation:** the Identity root and contract module POMs currently declare `0.1.0-SNAPSHOT`. The contract source exists, but this audit did not verify a released immutable artifact/version. Preneur should preserve its opaque subject reference until an approved release is available and compatibility is tested.
 
-The accessible `numu` source tree contains `IdentitySubjectRef` vocabulary under Ecosystem, but this audit did not verify a released, consumer-ready artifact coordinate and compatibility guarantee for Preneur. Do not replace Preneur's opaque subject reference or add an implicit conversion.
+### 2. Security exposes a verified request principal/tenant context
 
-**Required evidence:** Identity/Ecosystem owner confirmation of the canonical subject reference type, artifact coordinate/version, supported lookup/validation contract, global-vs-tenant semantics, and compatibility policy.
+Repository: `numou-security`
 
-### 3. Core/Tenancy: source exists, but the inspected module is snapshot-versioned
+- Artifact: `tech.kayys.numou:numou-security-spi`
+- Source types: `VerifiedPrincipalContext` and `CurrentPrincipalContextPort`.
+- Context contains a Security `Principal` and a verified `TenantId`; the port reads the active trusted request context and fails closed when absent.
+- `CanonicalSubjectBindingVerifierPort` exists as a Security SPI boundary for verifying a subject/tenant association.
+- Security domain contains a `PrincipalSubjectBinding` model and Security documentation assigns principal/binding lifecycle to Security.
 
-The current tree contains `core/tenancy/tenancy-domain` and `core/tenancy/tenancy-spi`. The SPI POM inherits version `0.1.0-SNAPSHOT` from `numou-tenancy` and depends on the domain module at the same project version.
+**Limitations:**
+- Security root and SPI POMs currently declare `0.1.0-SNAPSHOT`; no released immutable dependency was verified.
+- `VerifiedPrincipalContext` is request-oriented and does not itself provide a canonical Identity subject.
+- The current principal model does not expose an approved explicit actor-kind contract for all human/service/background execution modes.
+- The verifier SPI currently accepts primitive subject UUID/type and one-time proof inputs; its source contract does not by itself make the caller's principal/tenant trustworthy. Callers must derive those from the verified context and use the Security-owned workflow.
+- Background jobs and messaging executions must not reuse a missing HTTP context or manufacture an actor.
 
-That is evidence of source-level module structure, not evidence of a released stable contract suitable for an independently built Preneur consumer. The inspected POM describes repository/provisioner ports; it does not by itself establish the trusted request execution context, tenant resource-scope policy, or approved way for Preneur to obtain that context.
+### 3. Tenancy owns membership, but its current membership subject/actor contract is not aligned
 
-**Required evidence:** Core/Tenancy owner supplies released coordinates and documents the trusted tenant-context propagation/validation contract, resource scope, membership revalidation expectations, and in-process/distributed compatibility.
+Repository: `numou-tenancy`
 
-### 4. Security: documented ownership, consumer-facing SPI not verified
+- Root artifact: `tech.kayys.numou:numou-tenancy`
+- Membership SPI: `tech.kayys.numou:numou-tenancy-spi`
+- Current `TenantMembership` stores Foundation `UserRef`, not Identity `CanonicalSubjectReference`.
+- `InviteTenantMemberCommand` accepts a raw `String actor`.
+- Membership lifecycle events identify the member but the inspected domain events do not consistently identify the acting actor.
+- The root POM currently declares `0.1.0-SNAPSHOT`.
 
-Numou security guidance assigns principals, authentication, authorization enforcement and verified request/service execution identities to Security. It also separates principals from Identity subjects and states that principal-to-subject binding grants no tenant membership or resource access by itself.
+**Limitation:** The Tenancy owner decision recorded in M17 remains necessary: the semantic meaning/lifecycle of `UserRef`, whether membership is person- or account/principal-based, service-member semantics, and the trusted actor contract must be resolved before Preneur relies on tenant membership as an application boundary. Do not cast `UserRef` to a canonical subject or principal by UUID equality.
 
-The accessible repository tree and inspected security baseline do not establish an exact released Security SPI coordinate and supported Preneur-facing actor/subject-binding contract. The security baseline itself flags tenant-bound human authentication alignment as an unresolved release gate.
+### 4. Document has a tenant-scoped evidence-link contract in source
 
-**Required evidence:** Security owner supplies the released contract and exact artifact coordinate for trusted actor context, subject-binding proof, authorization decision requests, tenant binding, failure semantics and supported deployment modes. Preneur must not accept caller-provided principal, actor or tenant identifiers as authority.
+Repository: `numou-document`
 
-### 5. Document evidence integration: semantic guidance exists, artifact/authorization bridge unverified
+- Application port: `tech.kayys.numou.document.application.port.DocumentLinkRepository`.
+- The port is tenant-scoped and append-only; it saves and queries links by tenant and aggregate reference.
+- `DocumentLink` supports an immutable document version, aggregate revision and optional actor attribution.
+- Document guidance requires tenant-scoped keys and authorization of both document and target aggregate; absent access-control bridge must deny.
 
-The Document evidence-link architecture specifies tenant-scoped, append-only links, optional immutable version pinning, actor attribution and a separate authorization obligation for both the document and target aggregate. It explicitly states that opaque aggregate type/ID references are not permission checks.
+**Limitations:**
+- The Document reactor currently inherits `0.1.0-SNAPSHOT` from `numou-framework`; a stable released artifact coordinate was not verified.
+- The application port currently takes tenant as a raw `String`, and the domain link stores `linkedBy` as UUID. Those are existing contracts, not permission to invent Preneur conversions.
+- The optional Identity/access-control bridge and its runtime wiring must be verified before any evidence read/write use case is enabled.
+- Evidence bytes and document lifecycle remain outside Preneur.
 
-This audit did not verify a released Document application contract or a supported authorization bridge that Preneur can consume. No evidence bytes or Document lifecycle should be copied into Preneur.
+## Product and capability decisions still open
 
-**Required evidence:** Document and Security owners confirm released link/query contracts, tenant scoping, version semantics, actor attribution, authorization bridge installation/fail-closed behavior, and deletion/retention implications.
+1. **Preneur profile scope:** subject-global, tenant-scoped or hybrid is still not selected. This remains the primary blocker for aggregate identity, repository key, uniqueness, privacy, discovery and retention.
+2. **Identity contract release:** canonical reference source exists, but a stable released artifact/version and consumer compatibility are unverified.
+3. **Security actor model:** verified HTTP principal/tenant context exists, but actor kind and service/background execution contracts remain incomplete for non-request workflows.
+4. **Tenancy membership semantics:** current `UserRef` and raw actor fields need owner approval/migration design before they can support Preneur membership checks.
+5. **Document authorization bridge:** link semantics exist; actual deployed bridge and authorization path must be verified.
+6. **Privacy policy:** consent, field-level visibility, cross-tenant discovery, retention, deletion, audit and migration semantics require product/owner approval.
 
-## M3.3 decision register
+## Safe application architecture target
 
-| Decision/evidence | Current state | Blocks |
-|---|---|---|
-| Product selection of global, tenant-scoped or hybrid profile | Open | Aggregate identity, uniqueness, privacy and discovery |
-| Canonical Identity subject contract and released coordinates | Source vocabulary/guidance found; released consumer contract unverified | Subject resolution and ownership proof |
-| Trusted Tenancy context/resource-scope contract | SPI source found at 0.1.0-SNAPSHOT; released contract unverified | Tenant-aware commands and repository scope |
-| Trusted Security actor and subject-binding contract | Ownership guidance found; released consumer SPI unverified | Authorization and audit attribution |
-| Document evidence-link and authorization bridge | Architecture guidance found; released contract/bridge unverified | Evidence commands and projections |
-| Consent, cross-tenant discovery, retention, deletion, audit and migration policy | Not approved | Public projections and persistence |
+When the gates close, Preneur should use a conventional hexagonal dependency direction:
 
-## Safe work that can proceed now
+```
+inbound adapters (later: REST / messaging / UI)
+                |
+                v
+       application use cases
+         |             |
+         v             v
+   domain aggregate   outbound ports
+                          |
+                          v
+             adapters / public capability contracts
+```
 
-- Keep M3.2's framework-free profile domain and composable sections.
-- Specify command/query use cases as behavior-neutral design notes only, clearly marking unresolved context inputs.
-- Define application-level invariants that do not depend on external identity or tenant semantics: expected-revision checks, aggregate lifecycle checks, idempotent no-op behavior and validation.
-- Prepare contract-test scenarios without binding them to invented types or dependencies.
+- Application owns commands, queries, use-case orchestration, authorization invocation, expected-revision handling and transaction boundaries.
+- Domain remains framework-free and owns profile invariants only.
+- Repository ports are outbound application ports, not public domain contracts.
+- Inbound adapters translate validated transport DTOs into commands; they never accept caller-supplied actor/tenant identifiers as authority.
+- Cross-capability contracts are consumed through released public artifacts or explicit adapters, never private classes or shared tables.
+- Profile scope determines repository identity and must be decided first; do not design a misleading generic repository before that decision.
 
-## Work that must not proceed yet
+## M3.3 exit criteria
 
-- No guessed Maven coordinates, SNAPSHOT dependency adoption, or locally copied Identity/Security/Tenancy types.
-- No Preneur-owned `TenantId`, `PrincipalId`, `ActorId`, membership, trusted context or subject-binding model.
-- No caller-supplied identifier treated as proof of authority.
-- No repository ports whose key/scope would prematurely select global or tenant ownership.
-- No REST endpoints, persistence entities, migrations, search projections or evidence-link writes.
-- No claim that a verified assertion or profile role grants authorization, legal capacity, employment, appointment or investment qualification.
+Runtime application implementation may start only after:
 
-## Exit criteria for implementation
+1. Product/domain owner selects global, tenant-scoped or hybrid profile semantics and approves field-level ownership/visibility/portability.
+2. Identity owner confirms the canonical subject contract release and compatibility.
+3. Security owner approves the principal/actor context and subject-binding workflow for the intended execution modes.
+4. Core/Tenancy owner resolves `UserRef` semantics, membership subject type, actor attribution and tenant validation.
+5. Document and Security owners verify the evidence-link authorization bridge and released integration contract.
+6. Owners approve consent, cross-tenant discovery, retention, deletion, audit and migration policy.
+7. Preneur records exact released dependency versions and adds contract tests against them.
 
-M3.3 application implementation may start only after all of the following are recorded:
-
-1. Product/domain owner selects the profile scope and approves field-level scope, visibility and portability.
-2. Identity/Ecosystem owner confirms the canonical subject contract, released coordinates and supported lookup/ownership-proof semantics.
-3. Core/Tenancy owner confirms released trusted tenant context and resource-scope contracts.
-4. Security owner confirms released trusted actor, subject-binding and authorization contracts.
-5. Document and Security owners confirm the evidence-link and authorization integration contract.
-6. Owners approve consent, cross-tenant discovery, retention, deletion, audit and migration semantics.
-7. Preneur records dependency compatibility and adds contract tests against the exact released artifacts.
-
-Until then, M3.3 remains an evidence and design gate, not an application-runtime implementation.
+Until these decisions are complete, proceed only with domain-only invariants and behavior-neutral application design. Do not add guessed dependency versions, tenant/actor clones, persistence, REST, search or evidence writes.
