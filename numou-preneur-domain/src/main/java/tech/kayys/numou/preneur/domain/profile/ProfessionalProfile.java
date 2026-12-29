@@ -222,7 +222,7 @@ public final class ProfessionalProfile {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
                 visibility, ProfileStatus.ARCHIVED, now, roles, skills, experiences, assertions, entrepreneurSection, investorSection, advisorSection,
-                revision + 1, createdAt, now);
+                nextRevision(), createdAt, now);
     }
 
     public ProfessionalProfile restore(Instant now) {
@@ -231,7 +231,7 @@ public final class ProfessionalProfile {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
                 visibility, ProfileStatus.ACTIVE, null, roles, skills, experiences, assertions, entrepreneurSection, investorSection, advisorSection,
-                revision + 1, createdAt, now);
+                nextRevision(), createdAt, now);
     }
 
     private ProfessionalProfile copy(String nextDisplayName, String nextHeadline, String nextBiography,
@@ -242,7 +242,11 @@ public final class ProfessionalProfile {
         validateMutationTime(now);
         return new ProfessionalProfile(id, canonicalSubjectReference, nextDisplayName, nextHeadline,
                 nextBiography, nextVisibility, status, archivedAt, nextRoles, nextSkills, nextExperiences, nextAssertions, nextEntrepreneurSection,
-                nextInvestorSection, nextAdvisorSection, revision + 1, createdAt, now);
+                nextInvestorSection, nextAdvisorSection, nextRevision(), createdAt, now);
+    }
+
+    private long nextRevision() {
+        return Math.incrementExact(revision);
     }
 
     private void ensureActive() {
