@@ -94,11 +94,30 @@ class ProfessionalProfileTest {
     }
 
     @Test
-    void rejectsDuplicateSkillCode() {
+    void skillCodeMatchingIsNormalizedAndExactDuplicatesAreNoOps() {
+        var strategy = new ProfessionalSkill(
+                "STRATEGY", "Strategy", ProfessionalSkill.Proficiency.ADVANCED);
+        var profile = profile().addSkill(strategy, NOW);
+
+        assertSame(profile, profile.addSkill(new ProfessionalSkill(
+                "strategy", "Strategy", ProfessionalSkill.Proficiency.ADVANCED), LATER));
+        assertEquals(1, profile.skills().size());
+        assertEquals(1, profile.revision());
+        assertEquals(NOW, profile.updatedAt());
+    }
+
+    @Test
+    void conflictingSkillAttributesCannotReuseAnExistingCode() {
         var profile = profile().addSkill(
                 new ProfessionalSkill("STRATEGY", "Strategy", ProfessionalSkill.Proficiency.ADVANCED), NOW);
+
         assertThrows(IllegalArgumentException.class, () -> profile.addSkill(
-                new ProfessionalSkill("strategy", "Business strategy", ProfessionalSkill.Proficiency.EXPERT), NOW));
+                new ProfessionalSkill("strategy", "Business strategy", ProfessionalSkill.Proficiency.ADVANCED), LATER));
+        assertThrows(IllegalArgumentException.class, () -> profile.addSkill(
+                new ProfessionalSkill("strategy", "Strategy", ProfessionalSkill.Proficiency.EXPERT), LATER));
+        assertEquals(1, profile.skills().size());
+        assertEquals(1, profile.revision());
+        assertEquals(NOW, profile.updatedAt());
     }
 
     @Test
