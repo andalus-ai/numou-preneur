@@ -147,6 +147,48 @@ class ProfessionalProfileTest {
     }
 
     @Test
+    void collectionAccessorsExposeImmutableSnapshots() {
+        var profile = profile()
+                .addRole(new ProfessionalRole("FOUNDER", "Founder"), NOW)
+                .addSkill(new ProfessionalSkill("STRATEGY", "Strategy",
+                        ProfessionalSkill.Proficiency.ADVANCED), NOW)
+                .addExperience(new CareerExperience("Example Co", "Founder",
+                        LocalDate.of(2024, 1, 1), LocalDate.of(2025, 1, 1), false), NOW);
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> profile.roles().add(new ProfessionalRole("INVESTOR", "Investor")));
+        assertThrows(UnsupportedOperationException.class,
+                () -> profile.skills().clear());
+        assertThrows(UnsupportedOperationException.class,
+                () -> profile.experiences().clear());
+    }
+
+    @Test
+    void collectionOrderIsPreservedAcrossMutationsArchiveAndRestore() {
+        var firstRole = new ProfessionalRole("FOUNDER", "Founder");
+        var secondRole = new ProfessionalRole("INVESTOR", "Investor");
+        var firstSkill = new ProfessionalSkill("STRATEGY", "Strategy",
+                ProfessionalSkill.Proficiency.ADVANCED);
+        var secondSkill = new ProfessionalSkill("FINANCE", "Finance",
+                ProfessionalSkill.Proficiency.INTERMEDIATE);
+        var firstExperience = new CareerExperience("First Co", "Founder",
+                LocalDate.of(2020, 1, 1), LocalDate.of(2021, 1, 1), false);
+        var secondExperience = new CareerExperience("Second Co", "Advisor",
+                LocalDate.of(2022, 1, 1), LocalDate.of(2023, 1, 1), false);
+
+        var profile = profile().addRole(firstRole, NOW).addRole(secondRole, LATER)
+                .addSkill(firstSkill, LATER.plusSeconds(60))
+                .addSkill(secondSkill, LATER.plusSeconds(120))
+                .addExperience(firstExperience, LATER.plusSeconds(180))
+                .addExperience(secondExperience, LATER.plusSeconds(240));
+        var restored = profile.archive(LATER.plusSeconds(300)).restore(LATER.plusSeconds(360));
+
+        assertEquals(java.util.List.of(firstRole, secondRole), restored.roles());
+        assertEquals(java.util.List.of(firstSkill, secondSkill), restored.skills());
+        assertEquals(java.util.List.of(firstExperience, secondExperience), restored.experiences());
+    }
+
+    @Test
     void validatesCareerDateRange() {
         assertThrows(IllegalArgumentException.class, () -> new CareerExperience(
                 "Example Co", "Founder", LocalDate.of(2024, 1, 1), LocalDate.of(2023, 1, 1), false));
