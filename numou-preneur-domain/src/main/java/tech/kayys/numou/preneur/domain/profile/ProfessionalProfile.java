@@ -16,6 +16,8 @@ public final class ProfessionalProfile {
     private final String headline;
     private final String biography;
     private final ProfileVisibility visibility;
+    private final ProfileStatus status;
+    private final Instant archivedAt;
     private final List<ProfessionalRole> roles;
     private final List<ProfessionalSkill> skills;
     private final List<CareerExperience> experiences;
@@ -24,15 +26,20 @@ public final class ProfessionalProfile {
     private final Instant updatedAt;
 
     private ProfessionalProfile(ProfessionalProfileId id, String subjectReference, String displayName,
-            String headline, String biography, ProfileVisibility visibility, List<ProfessionalRole> roles,
-            List<ProfessionalSkill> skills, List<CareerExperience> experiences, long revision,
-            Instant createdAt, Instant updatedAt) {
+            String headline, String biography, ProfileVisibility visibility, ProfileStatus status,
+            Instant archivedAt, List<ProfessionalRole> roles, List<ProfessionalSkill> skills,
+            List<CareerExperience> experiences, long revision, Instant createdAt, Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.canonicalSubjectReference = required(subjectReference, "canonicalSubjectReference", 200);
         this.displayName = required(displayName, "displayName", 160);
         this.headline = optional(headline, 220);
         this.biography = optional(biography, 4_000);
         this.visibility = Objects.requireNonNull(visibility, "visibility");
+        this.status = Objects.requireNonNull(status, "status");
+        this.archivedAt = archivedAt;
+        if ((status == ProfileStatus.ARCHIVED) != (archivedAt != null)) {
+            throw new IllegalArgumentException("archivedAt must be present exactly when profile is archived");
+        }
         this.roles = List.copyOf(roles);
         this.skills = List.copyOf(skills);
         this.experiences = List.copyOf(experiences);
@@ -41,61 +48,103 @@ public final class ProfessionalProfile {
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
         if (updatedAt.isBefore(createdAt)) throw new IllegalArgumentException("updatedAt cannot precede createdAt");
+        if (archivedAt != null && (archivedAt.isBefore(createdAt) || archivedAt.isAfter(updatedAt))) {
+            throw new IllegalArgumentException("archivedAt must be between createdAt and updatedAt");
+        }
     }
 
     public static ProfessionalProfile create(ProfessionalProfileId id, String subjectReference,
             String displayName, Instant now) {
         return new ProfessionalProfile(id, subjectReference, displayName, null, null,
-                ProfileVisibility.PRIVATE, List.of(), List.of(), List.of(), 0, now, now);
+                ProfileVisibility.PRIVATE, ProfileStatus.ACTIVE, null, List.of(), List.of(), List.of(), 0, now, now);
+    }
+
+    public ProfessionalProfile updateDisplayName(String next, Instant now) {
+        ensureActive();
+        String normalized = required(next, "displayName", 160);
+        if (displayName.equals(normalized)) return this;
+        return copy(normalized, headline, biography, visibility, roles, skills, experiences, now);
     }
 
     public ProfessionalProfile updatePresentation(String headline, String biography, Instant now) {
+        ensureActive();
         String nextHeadline = optional(headline, 220);
         String nextBiography = optional(biography, 4_000);
         if (Objects.equals(this.headline, nextHeadline) && Objects.equals(this.biography, nextBiography)) return this;
-        return copy(nextHeadline, nextBiography, visibility, roles, skills, experiences, now);
+        return copy(displayName, nextHeadline, nextBiography, visibility, roles, skills, experiences, now);
     }
 
     public ProfessionalProfile changeVisibility(ProfileVisibility next, Instant now) {
+        ensureActive();
         Objects.requireNonNull(next, "next");
         if (visibility == next) return this;
-        return copy(headline, biography, next, roles, skills, experiences, now);
+        return copy(displayName, headline, biography, next, roles, skills, experiences, now);
     }
 
     public ProfessionalProfile addRole(ProfessionalRole role, Instant now) {
+        ensureActive();
         Objects.requireNonNull(role, "role");
         if (roles.contains(role)) return this;
         List<ProfessionalRole> next = new ArrayList<>(roles);
         next.add(role);
-        return copy(headline, biography, visibility, next, skills, experiences, now);
+        return copy(displayName, headline, biography, visibility, next, skills, experiences, now);
     }
 
     public ProfessionalProfile addSkill(ProfessionalSkill skill, Instant now) {
+        ensureActive();
         Objects.requireNonNull(skill, "skill");
         if (skills.stream().anyMatch(existing -> existing.code().equals(skill.code()))) {
             throw new IllegalArgumentException("A skill with this code already exists");
         }
         List<ProfessionalSkill> next = new ArrayList<>(skills);
         next.add(skill);
-        return copy(headline, biography, visibility, roles, next, experiences, now);
+        return copy(displayName, headline, biography, visibility, roles, next, experiences, now);
     }
 
     public ProfessionalProfile addExperience(CareerExperience experience, Instant now) {
+        ensureActive();
         Objects.requireNonNull(experience, "experience");
         if (experiences.contains(experience)) return this;
         List<CareerExperience> next = new ArrayList<>(experiences);
         next.add(experience);
-        return copy(headline, biography, visibility, roles, skills, next, now);
+        return copy(displayName, headline, biography, visibility, roles, skills, next, now);
     }
 
-    private ProfessionalProfile copy(String nextHeadline, String nextBiography, ProfileVisibility nextVisibility,
-            List<ProfessionalRole> nextRoles, List<ProfessionalSkill> nextSkills,
-            List<CareerExperience> nextExperiences, Instant now) {
+    public ProfessionalProfile archive(Instant now) {
         Objects.requireNonNull(now, "now");
-        if (now.isBefore(updatedAt)) throw new IllegalArgumentException("Mutation time cannot precede updatedAt");
-        return new ProfessionalProfile(id, canonicalSubjectReference, displayName, nextHeadline,
-                nextBiography, nextVisibility, nextRoles, nextSkills, nextExperiences,
+        if (status == ProfileStatus.ARCHIVED) return this;
+        validateMutationTime(now);
+        return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
+                visibility, ProfileStatus.ARCHIVED, now, roles, skills, experiences,
                 revision + 1, createdAt, now);
+    }
+
+    public ProfessionalProfile restore(Instant now) {
+        Objects.requireNonNull(now, "now");
+        if (status == ProfileStatus.ACTIVE) return this;
+        validateMutationTime(now);
+        return new ProfessionalProfile(id, canonicalSubjectReference, displayName, headline, biography,
+                visibility, ProfileStatus.ACTIVE, null, roles, skills, experiences,
+                revision + 1, createdAt, now);
+    }
+
+    private ProfessionalProfile copy(String nextDisplayName, String nextHeadline, String nextBiography,
+            ProfileVisibility nextVisibility, List<ProfessionalRole> nextRoles,
+            List<ProfessionalSkill> nextSkills, List<CareerExperience> nextExperiences, Instant now) {
+        validateMutationTime(now);
+        return new ProfessionalProfile(id, canonicalSubjectReference, nextDisplayName, nextHeadline,
+                nextBiography, nextVisibility, status, archivedAt, nextRoles, nextSkills, nextExperiences,
+                revision + 1, createdAt, now);
+    }
+
+    private void ensureActive() {
+        if (status != ProfileStatus.ACTIVE) {
+            throw new IllegalStateException("Archived profiles must be restored before they can be changed");
+        }
+    }
+
+    private void validateMutationTime(Instant now) {
+        if (now.isBefore(updatedAt)) throw new IllegalArgumentException("Mutation time cannot precede updatedAt");
     }
 
     private static String required(String value, String field, int max) {
@@ -121,6 +170,8 @@ public final class ProfessionalProfile {
     public String headline() { return headline; }
     public String biography() { return biography; }
     public ProfileVisibility visibility() { return visibility; }
+    public ProfileStatus status() { return status; }
+    public Instant archivedAt() { return archivedAt; }
     public List<ProfessionalRole> roles() { return roles; }
     public List<ProfessionalSkill> skills() { return skills; }
     public List<CareerExperience> experiences() { return experiences; }
