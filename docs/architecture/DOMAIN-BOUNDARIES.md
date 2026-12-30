@@ -57,10 +57,19 @@ The first implementation establishes a framework-free profile aggregate, typed p
 
 ## Profile composition and scope gate
 - Entrepreneur, investor and advisor sections are optional composable extensions of one professional profile; they are not mutually exclusive account types.
-- The global-versus-tenant-scoped ownership of Preneur profile data is not yet selected. Do not add tenant IDs, principal IDs, actor IDs, application services, repository ports or persistence until the owner decision and trusted contracts are explicit.
+- The hybrid ownership split is approved: `ProfessionalClaims` owns subject-global skills, career claims and assertions; `ProfessionalPresentation` owns tenant-local presentation, descriptive roles, composable sections and visibility preferences. The legacy `ProfessionalProfile` is compatibility-only during migration. Do not add tenant IDs, principal IDs, actor IDs, application services, repository ports or persistence until trusted contracts are explicit.
 - Identity owns canonical Person/Organization subjects and typed subject references; Security owns principals, trusted actor context and principal-to-subject binding lifecycle; Core/Tenancy owns tenant lifecycle, context and membership; Document owns evidence document lifecycle and evidence links.
 - A subject reference, principal binding, tenant membership, profile role and verified assertion are distinct facts and must never be conflated.
-- Follow [PROFILE-OWNERSHIP-SCOPE-DECISION.md](PROFILE-OWNERSHIP-SCOPE-DECISION.md) before introducing profile scope or application integrations. See [PROFILE-LIFECYCLE-INVARIANTS.md](PROFILE-LIFECYCLE-INVARIANTS.md) for the aggregate's timestamp, revision, assertion and archive/restore contract.
+- Follow [PROFILE-OWNERSHIP-SCOPE-DECISION.md](PROFILE-OWNERSHIP-SCOPE-DECISION.md) for the approved split and remaining integration gates. See [PROFILE-LIFECYCLE-INVARIANTS.md](PROFILE-LIFECYCLE-INVARIANTS.md) for the aggregate's timestamp, revision, assertion and archive/restore contract.
 
 ## Future extensions
 Detailed extension APIs and authorization workflows remain gated on contracts with Opportunity, Deal, Partnership, Venture, Security, Identity, Core/Tenancy and Document.
+
+
+## Approved hybrid aggregate split
+- `ProfessionalClaims` is the subject-global aggregate for skills, career experiences and assertions; it contains no tenant presentation or visibility fields.
+- `ProfessionalPresentation` is the tenant-local aggregate for display name, headline, biography, descriptive roles, entrepreneur/investor/advisor sections and visibility preference; it contains no claims or evidence.
+- The aggregates share an opaque canonical subject reference but have distinct aggregate IDs, revisions, lifecycles and persistence identities.
+- The domain deliberately does not accept a caller-supplied tenant identifier. A future application adapter must derive tenant scope from the verified Core/Tenancy context and enforce isolation on every read/write.
+- The previous `ProfessionalProfile` remains temporarily for compatibility; new capabilities must target the split aggregates. No silent in-place nullable-tenant migration is permitted.
+- Cross-aggregate atomicity, synchronization, migration, authorization, consent and disclosure are not implemented by these domain objects.
