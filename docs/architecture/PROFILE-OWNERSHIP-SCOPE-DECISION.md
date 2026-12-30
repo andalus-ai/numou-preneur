@@ -1,7 +1,7 @@
 # Profile ownership scope decision gate
 
 ## Status
-**Open — owner decision required.** This document records the current evidence and constrains implementation until the owning capabilities approve a scope model. It does not silently choose global or tenant-scoped ownership.
+**Hybrid ownership decision approved on 2026-12-30; integration gates remain open.** The selected model is subject-global professional claims plus tenant-local professional presentation. This approval does not authorize application/persistence integration or override the cross-capability contract readiness gates.
 
 ## Context
 Numou Preneur's professional profile is distinct from Numou Identity's canonical Person/Organization profile. Preneur references an Identity subject; it must not create or duplicate that subject.
@@ -40,13 +40,13 @@ The current Numou Document contributor guidance states:
 | Tenant-scoped professional presentation | A subject may have a separate Preneur presentation in each tenant | Requires trusted tenant context on every operation, tenant-scoped identity key and persistence constraints; profile content is not automatically portable across tenants |
 | Hybrid | Subject-global professional claims plus tenant-local presentation/projection | Requires a precise split of fields, ownership, source permissions, synchronization and deletion/retention behavior; avoid duplicate truth |
 
-No model is selected by this ADR. Similar-looking IDs or profile fields must not be used to infer scope.
+The hybrid model is selected as recorded below. Similar-looking IDs or profile fields must not be used to infer subject ownership, tenant scope or authorization.
 
 ## Required decisions before application or persistence work
 1. Identity owner confirms the canonical subject reference contract and its intended use by Preneur.
 2. Core/Tenancy owner confirms the trusted tenant context contract and whether Preneur resources must always be tenant-bound.
 3. Security owner confirms the trusted actor/request context and the approved subject ownership/binding proof that Preneur may consume.
-4. Product/domain owner selects subject-global, tenant-scoped or hybrid profile semantics, including which fields belong in each scope.
+4. Product/domain owner has selected hybrid semantics; the exact claims/presentation ownership split is recorded below. Remaining owner approvals concern authorization, consent, disclosure, lifecycle and integration contracts.
 5. Document owner confirms the evidence-link contract and authorization path for tenant-owned evidence.
 6. Owners define cross-tenant discovery rules, consent, field-level visibility, retention, deletion, audit and migration behavior.
 
@@ -65,11 +65,11 @@ No model is selected by this ADR. Similar-looking IDs or profile fields must not
 | Canonical subject reference contract | Exists in Identity-owned contract guidance; consumer compatibility must be verified against the released artifact | Identity |
 | Trusted actor and subject-binding contract | Security-owned lifecycle is documented; consumer-facing released SPI compatibility must be verified | Security |
 | Tenant context and resource scope | Not confirmed for Preneur | Core/Tenancy |
-| Preneur profile scope | Open | Product/domain owner with Identity and Core/Tenancy |
+| Preneur profile scope | Hybrid approved; integration gates remain open | Product/domain owner with Identity and Core/Tenancy |
 | Evidence-link integration | Deferred | Document and Security |
 
 ## Exit criteria
-M3 may proceed to application/API design only when the above decisions are recorded with exact released artifact coordinates and compatibility constraints. Until then, documentation and framework-free domain refinements are allowed; persistence and authorization behavior are not.
+Application/API and persistence integration may proceed only when the remaining owner approvals are recorded with exact released artifact coordinates, compatibility constraints and clean-consumer verification. Framework-free domain refinements remain allowed; persistence and authorization behavior are not.
 
 
 ## M3.4 cross-capability evidence refresh
@@ -169,3 +169,28 @@ The split mapper requires both destination aggregate identifiers. It does not de
 - This domain mapper does not implement persistence, migration ledger, tenant lookup, authorization, merge policy, dual-write, batch orchestration, cutover or rollback automation.
 
 The mapping preserves aggregate snapshot metadata, not an event-by-event history of prior revisions. If the legacy persistence layer contains historical events/audit records, migrate those through their owning audit/event capability; do not fabricate them from the current aggregate snapshot.
+
+
+## M3.8 subject-global claims reconciliation contract
+
+The hybrid split permits multiple tenant-local presentations to reference the same subject-global claims aggregate. During legacy migration, multiple tenant-owned legacy profiles may therefore map to one global claims identity while retaining separate presentations. A per-legacy-profile split mapper is not, by itself, a global deduplication policy.
+
+`ProfessionalClaims.hasSameClaimStateAs(other)` provides a conservative domain comparison for reconciliation:
+
+- It requires the same opaque canonical subject reference and equal ordered skills, career experiences and professional assertions.
+- It includes archive state and the exact archive timestamp; a lifecycle difference is not silently discarded.
+- It intentionally ignores aggregate ID, revision, createdAt and updatedAt, because those are snapshot metadata rather than claim content.
+- It returns false for a different subject or any claim/lifecycle difference. It does not merge, choose a winner, authorize access or establish persistence uniqueness.
+
+Migration boundary rules:
+
+1. Resolve the canonical subject using trusted Identity-owned subject references; never infer it from profile/user IDs or presentation fields.
+2. Enforce one durable subject-global claims destination per canonical subject with a unique persistence constraint or equivalent serialized repository operation.
+3. When another legacy source maps to that subject, reuse the existing claims destination only after `hasSameClaimStateAs` succeeds. Allocate and retain a distinct tenant-local presentation for each verified tenant owner.
+4. If claim state differs, quarantine the source for explicit reconciliation. Do not union collections, choose the newest revision, prefer a tenant, overwrite, or silently discard assertions.
+5. Record each source-profile mapping, source revision/hash, claims destination, presentation destination and reconciliation outcome in the migration ledger. Repeated execution must be idempotent against that ledger.
+6. Resolve presentation ownership from trusted historical tenancy records. Missing or ambiguous ownership is a quarantine condition, not a reason to create a global presentation.
+
+The comparison is deliberately conservative and order-sensitive because collection order is retained by the aggregate. If a future migration policy needs semantic set comparison or claim-level conflict resolution, define and test that policy explicitly before migration; do not weaken this comparison implicitly.
+
+This increment does not introduce repository ports, persistence, a migration ledger, transaction orchestration, tenant resolution or application services. Those remain gated by M3.7 cross-capability contract readiness and owner approvals.
