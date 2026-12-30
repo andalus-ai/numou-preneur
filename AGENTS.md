@@ -34,3 +34,8 @@ Complement the Numou Core guidance at https://github.com/andalus-ai/numu/blob/ma
 - Do not add persistence/API/runtime modules until transaction, authorization, tenant scope, migration and compatibility contracts are explicit.
 - Report tests actually run. Do not claim compilation, publication, deployment or production readiness without evidence.
 - Do not merge PRs or make destructive changes without explicit authorization.
+
+
+## Cross-capability integration gate
+- Read [M3.7 Cross-Capability Contract Readiness](docs/architecture/M3-7-CROSS-CAPABILITY-CONTRACT-READINESS.md) before introducing Identity, Security, Core/Tenancy or Document dependencies, application ports, persistence, or evidence integrations.
+- Do not add cross-repository `0.1.0-SNAPSHOT` dependencies as a substitute for stable released contracts and clean-consumer verification.
