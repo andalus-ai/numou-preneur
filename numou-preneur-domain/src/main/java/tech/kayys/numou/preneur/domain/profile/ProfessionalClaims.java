@@ -20,7 +20,7 @@ public final class ProfessionalClaims {
     private final long revision;
     private final Instant createdAt;
     private final Instant updatedAt;
-    private final boolean archived;
+    private final Instant archivedAt;
 
     private ProfessionalClaims(ProfessionalClaimsId id, String subjectReference,
             List<ProfessionalSkill> skills, List<CareerExperience> experiences,
@@ -38,7 +38,7 @@ public final class ProfessionalClaims {
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
         if (updatedAt.isBefore(createdAt)) throw new IllegalArgumentException("updatedAt cannot precede createdAt");
-        this.archived = archived;
+        this.archivedAt = archived ? updatedAt : null;
     }
 
     public static ProfessionalClaims create(ProfessionalClaimsId id, String subjectReference, Instant now) {
@@ -169,5 +169,6 @@ public final class ProfessionalClaims {
     public long revision() { return revision; }
     public Instant createdAt() { return createdAt; }
     public Instant updatedAt() { return updatedAt; }
-    public boolean archived() { return archived; }
+    public boolean archived() { return archivedAt != null; }
+    public Instant archivedAt() { return archivedAt; }
 }
