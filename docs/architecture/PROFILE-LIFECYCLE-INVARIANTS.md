@@ -1,7 +1,8 @@
 # Profile Lifecycle, Timestamp and Revision Invariants
 
-This note records the domain-level lifecycle audit for the framework-free
-`ProfessionalProfile` aggregate and its nested professional assertions.
+This note records lifecycle and revision invariants for the framework-free
+legacy `ProfessionalProfile` compatibility aggregate and the approved hybrid
+`ProfessionalClaims` and `ProfessionalPresentation` aggregates.
 
 ## Profile creation
 
@@ -49,17 +50,11 @@ This note records the domain-level lifecycle audit for the framework-free
 
 ## Audit outcome
 
-The aggregate's current implementation enforces these invariants at its
-public mutation boundaries and constructor validation. The accompanying
-regression test exercises every state-changing profile mutation family and
-checks one-step revision advancement, monotonic update time and preservation
-of creation time. It also records the no-op timestamp behavior explicitly.
-
-This audit does not resolve whether profile ownership is subject-global,
-tenant-scoped or hybrid. It does not authorize adding tenant identifiers,
-actor/principal fields, repositories or application services. Those remain
-gated on the scope decision and verified Identity, Security, Tenancy and
-Document contracts.
+The legacy aggregate enforces these invariants at its public mutation
+boundaries and constructor validation. Its regression tests exercise the
+state-changing mutation families and explicitly record no-op timestamp
+behavior. The legacy aggregate is retained for compatibility and migration;
+new domain behavior belongs in the split aggregates.
 
 
 ## Hybrid aggregate lifecycle
@@ -73,3 +68,16 @@ The approved hybrid model has independent aggregate lifecycles:
 - Tenant scoping is not represented by caller-provided identifiers in these aggregates. It must be enforced using verified context by the future application and repository boundary.
 
 The original `ProfessionalProfile` is retained only as a compatibility model during migration. New behavior should be added to the split aggregates, not to the legacy aggregate.
+
+
+## Claims reconciliation comparison
+
+- `ProfessionalClaims.hasSameClaimStateAs` compares the canonical subject reference, ordered skills, ordered career experiences, ordered assertion snapshots and archive timestamp.
+- Aggregate ID, revision, createdAt and updatedAt are excluded from claim-state comparison; they identify a particular persisted snapshot, not the underlying claim content.
+- A different subject, claim collection, assertion lifecycle snapshot, archive state or archive timestamp is a mismatch requiring explicit migration reconciliation.
+- The comparison does not authorize reads/writes, merge claims, enforce uniqueness or replace a durable migration ledger.
+- Collection order is intentionally significant. Migration code must not silently reorder claims to make two snapshots appear equivalent.
+
+## Integration boundary
+
+The hybrid ownership decision is approved: claims are subject-global; presentation is tenant-local. This decision does not remove the separate release/consumer gates for Identity, Security, Core/Tenancy and Document. No caller-supplied tenant, principal or actor identifiers may be used as trusted ownership evidence. Application authorization, tenant ownership, concurrency, transactions and retention remain application/persistence responsibilities.
