@@ -64,7 +64,7 @@ public final class ProfessionalClaims {
         }
         List<ProfessionalSkill> next = new ArrayList<>(skills);
         next.add(skill);
-        return copy(next, experiences, assertions, now, archived);
+        return copy(next, experiences, assertions, now, archived());
     }
 
     public ProfessionalClaims addExperience(CareerExperience experience, Instant now) {
@@ -73,7 +73,7 @@ public final class ProfessionalClaims {
         if (experiences.contains(experience)) return this;
         List<CareerExperience> next = new ArrayList<>(experiences);
         next.add(experience);
-        return copy(skills, next, assertions, now, archived);
+        return copy(skills, next, assertions, now, archived());
     }
 
     public ProfessionalClaims addAssertion(ProfessionalAssertion assertion, Instant now) {
@@ -91,7 +91,7 @@ public final class ProfessionalClaims {
         }
         List<ProfessionalAssertion> next = new ArrayList<>(assertions);
         next.add(assertion);
-        return copy(skills, experiences, next, now, archived);
+        return copy(skills, experiences, next, now, archived());
     }
 
     public ProfessionalClaims replaceAssertion(ProfessionalAssertion assertion, Instant now) {
@@ -115,7 +115,7 @@ public final class ProfessionalClaims {
 
     public ProfessionalClaims archive(Instant now) {
         Objects.requireNonNull(now, "now");
-        if (archived) return this;
+        if (archived()) return this;
         validateMutationTime(now);
         return new ProfessionalClaims(id, canonicalSubjectReference, skills, experiences, assertions,
                 nextRevision(), createdAt, now, true);
@@ -123,7 +123,7 @@ public final class ProfessionalClaims {
 
     public ProfessionalClaims restore(Instant now) {
         Objects.requireNonNull(now, "now");
-        if (!archived) return this;
+        if (!archived()) return this;
         validateMutationTime(now);
         return new ProfessionalClaims(id, canonicalSubjectReference, skills, experiences, assertions,
                 nextRevision(), createdAt, now, false);
@@ -138,7 +138,7 @@ public final class ProfessionalClaims {
     }
 
     private void ensureActive() {
-        if (archived) throw new IllegalStateException("Archived claims cannot be edited");
+        if (archived()) throw new IllegalStateException("Archived claims cannot be edited");
     }
 
     private void validateMutationTime(Instant now) {
