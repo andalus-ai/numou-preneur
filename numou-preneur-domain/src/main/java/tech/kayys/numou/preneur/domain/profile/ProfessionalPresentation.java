@@ -72,6 +72,17 @@ public final class ProfessionalPresentation {
                 null, null, null, 0, now, now);
     }
 
+    static ProfessionalPresentation restoreSnapshot(ProfessionalPresentationId id,
+            String subjectReference, String displayName, String headline, String biography,
+            ProfileVisibility visibility, ProfileStatus status, Instant archivedAt,
+            List<ProfessionalRole> roles, EntrepreneurProfileSection entrepreneurSection,
+            InvestorProfileSection investorSection, AdvisorProfileSection advisorSection,
+            long revision, Instant createdAt, Instant updatedAt) {
+        return new ProfessionalPresentation(id, subjectReference, displayName, headline, biography,
+                visibility, status, archivedAt, roles, entrepreneurSection, investorSection,
+                advisorSection, revision, createdAt, updatedAt);
+    }
+
     public ProfessionalPresentation updatePresentation(String displayName, String headline,
             String biography, Instant now) {
         ensureActive();
