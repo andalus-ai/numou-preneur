@@ -161,6 +161,22 @@ public final class ProfessionalClaims {
         return normalized;
     }
 
+    /**
+     * Compares the subject-global claim state while deliberately ignoring aggregate
+     * identity and snapshot revision/timestamps. This is a conservative migration
+     * reconciliation aid, not a merge operation or a persistence uniqueness check.
+     * Archive state and archive timestamp are included so a migration cannot silently
+     * discard a lifecycle difference.
+     */
+    public boolean hasSameClaimStateAs(ProfessionalClaims other) {
+        return other != null
+                && canonicalSubjectReference.equals(other.canonicalSubjectReference)
+                && skills.equals(other.skills)
+                && experiences.equals(other.experiences)
+                && assertions.equals(other.assertions)
+                && Objects.equals(archivedAt, other.archivedAt);
+    }
+
     public ProfessionalClaimsId id() { return id; }
     public String canonicalSubjectReference() { return canonicalSubjectReference; }
     public List<ProfessionalSkill> skills() { return skills; }
