@@ -47,6 +47,7 @@ class LegacyProfessionalProfileSplitTest {
         assertEquals(legacy.experiences(), claims.experiences());
         assertEquals(legacy.assertions(), claims.assertions());
         assertTrue(claims.archived());
+        assertEquals(legacy.archivedAt(), claims.archivedAt());
 
         assertEquals(legacy.displayName(), presentation.displayName());
         assertEquals(legacy.headline(), presentation.headline());
