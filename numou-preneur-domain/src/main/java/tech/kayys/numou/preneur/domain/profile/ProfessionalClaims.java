@@ -110,7 +110,7 @@ public final class ProfessionalClaims {
             throw new IllegalArgumentException("Assertion lifecycle must advance monotonically within the mutation time");
         }
         next.set(index, assertion);
-        return copy(skills, experiences, next, now, archived);
+        return copy(skills, experiences, next, now, archived());
     }
 
     public ProfessionalClaims archive(Instant now) {
