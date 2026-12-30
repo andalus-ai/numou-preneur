@@ -56,6 +56,24 @@ class ProfessionalClaimsTest {
                         created.plusSeconds(1));
         assertFalse(first.hasSameClaimStateAs(differentClaims));
 
+        CareerExperience experience = new CareerExperience("Example Ltd", "Engineer",
+                LocalDate.of(2020, 1, 1), LocalDate.of(2022, 1, 1), false);
+        ProfessionalClaims withExperience = first.addExperience(experience, created.plusSeconds(2));
+        assertFalse(first.hasSameClaimStateAs(withExperience));
+
+        ProfessionalAssertion assertion = ProfessionalAssertion.declare(
+                new ProfessionalAssertionId(UUID.randomUUID()),
+                ProfessionalAssertionKind.ENTREPRENEUR_EXPERIENCE,
+                "Founded a company", AssertionProvenance.SELF_DECLARED, null, created);
+        ProfessionalClaims withAssertion = first.addAssertion(assertion, created.plusSeconds(2));
+        assertFalse(first.hasSameClaimStateAs(withAssertion));
+        ProfessionalClaims sameAssertion = ProfessionalClaims.create(
+                new ProfessionalClaimsId(UUID.randomUUID()), "person:shared", created)
+                .addSkill(new ProfessionalSkill("JAVA", "Java", ProfessionalSkill.Proficiency.ADVANCED),
+                        created.plusSeconds(1))
+                .addAssertion(assertion, created.plusSeconds(2));
+        assertTrue(withAssertion.hasSameClaimStateAs(sameAssertion));
+
         assertFalse(first.hasSameClaimStateAs(first.archive(created.plusSeconds(2))));
         assertFalse(first.hasSameClaimStateAs(first.archive(created.plusSeconds(3))));
     }
