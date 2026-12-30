@@ -140,3 +140,32 @@ Both aggregates retain independent revisions, timestamps and reversible archive 
 The legacy `ProfessionalProfile` remains in place during an explicit compatibility/migration period. It is not the target aggregate model and must not receive new scope-specific fields. This increment does not yet provide a cross-aggregate transaction, migration mapper, tenant repository key, or application service. Tenant isolation must be derived from verified Core/Tenancy context at the future application/repository boundary; callers must not choose a tenant by supplying an arbitrary string to this domain model.
 
 Claims being subject-global does not make them publicly readable or universally mutable. Subject-owner authorization, consent, purpose limitation, field-level disclosure, revocation, tenant offboarding, retention, deletion/merge, and Document evidence access remain separate policy/integration concerns.
+
+
+## M3.6 legacy split migration contract
+
+The domain now provides `LegacyProfessionalProfileSplit.from(legacy, claimsId, presentationId)` as a lossless in-memory mapping of one legacy aggregate snapshot into the two approved aggregates.
+
+### Mapping rules
+
+| Legacy fields | Destination |
+|---|---|
+| Canonical subject reference | Both aggregates, unchanged and opaque |
+| Skills, career experiences, professional assertions | `ProfessionalClaims` |
+| Display name, headline, biography, visibility preference | `ProfessionalPresentation` |
+| Descriptive roles and entrepreneur/investor/advisor sections | `ProfessionalPresentation` |
+| Revision, createdAt, updatedAt | Preserved independently on both aggregates |
+| Archive status and archive timestamp | Preserved on both aggregates |
+
+The split mapper requires both destination aggregate identifiers. It does not derive a tenant, infer tenant ownership from the legacy profile ID, or accept an untrusted tenant string. The migration adapter must resolve the owning tenant from trusted historical records and allocate the presentation ID in that verified scope before invoking the mapper. If ownership is ambiguous or absent, quarantine the source record for reconciliation; do not guess, duplicate it across tenants, or silently promote it to a global presentation.
+
+### Repeatability, consistency and rollback
+
+- Re-running the mapper with the same immutable source snapshot and the same destination IDs produces equivalent destination snapshots. Durable idempotency requires a migration ledger with a unique source-profile-to-destination mapping and source revision/hash.
+- The ledger must enforce one claims destination per canonical subject according to an explicit deduplication policy. Multiple legacy profiles for the same subject are a merge/reconciliation case, not permission to create duplicate global claim sets or overwrite one another.
+- Persist both destination aggregates and the migration ledger entry atomically in the future persistence adapter. If the transaction cannot be atomic, use a durable staged state machine with reconciliation; never mark a source migrated before both targets are durable.
+- Verify field counts, assertion IDs/lifecycle, canonical subject reference, timestamps, archive state and tenant presentation owner before cutover. Conflicts must stop the batch and produce an auditable reconciliation record.
+- Keep the legacy source read-only and available through a rollback window. Cutover should be reversible by routing reads back to the legacy representation until all migrated records are verified; do not destructively delete legacy data in the split migration.
+- This domain mapper does not implement persistence, migration ledger, tenant lookup, authorization, merge policy, dual-write, batch orchestration, cutover or rollback automation.
+
+The mapping preserves aggregate snapshot metadata, not an event-by-event history of prior revisions. If the legacy persistence layer contains historical events/audit records, migrate those through their owning audit/event capability; do not fabricate them from the current aggregate snapshot.
