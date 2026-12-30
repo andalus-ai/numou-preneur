@@ -32,6 +32,56 @@ class ProfessionalPresentationTest {
     }
 
     @Test
+    void optionalSectionsCanBeRemovedWithoutChangingUnrelatedSections() {
+        ProfessionalPresentation presentation = ProfessionalPresentation.create(
+                new ProfessionalPresentationId(UUID.randomUUID()), "person:opaque-2", "Person", created)
+                .withEntrepreneurSection(new EntrepreneurProfileSection("Builder", List.of("SaaS"), List.of()),
+                        created.plusSeconds(1))
+                .withInvestorSection(new InvestorProfileSection("Long-term", List.of("Climate"), List.of("Seed")),
+                        created.plusSeconds(2))
+                .withAdvisorSection(new AdvisorProfileSection("Operator", List.of("Strategy"), List.of("Mentoring")),
+                        created.plusSeconds(3));
+
+        ProfessionalPresentation withoutEntrepreneur = presentation.withoutEntrepreneurSection(created.plusSeconds(4));
+        assertNull(withoutEntrepreneur.entrepreneurSection());
+        assertNotNull(withoutEntrepreneur.investorSection());
+        assertNotNull(withoutEntrepreneur.advisorSection());
+        assertEquals(4, withoutEntrepreneur.revision());
+        assertEquals(created.plusSeconds(4), withoutEntrepreneur.updatedAt());
+
+        ProfessionalPresentation withoutInvestor = withoutEntrepreneur.withoutInvestorSection(created.plusSeconds(5));
+        assertNull(withoutInvestor.investorSection());
+        assertNotNull(withoutInvestor.advisorSection());
+        assertEquals(5, withoutInvestor.revision());
+
+        ProfessionalPresentation withoutAdvisor = withoutInvestor.withoutAdvisorSection(created.plusSeconds(6));
+        assertNull(withoutAdvisor.advisorSection());
+        assertEquals(6, withoutAdvisor.revision());
+
+        assertSame(withoutAdvisor, withoutAdvisor.withoutEntrepreneurSection(created.minusSeconds(1)));
+        assertSame(withoutAdvisor, withoutAdvisor.withoutInvestorSection(created.minusSeconds(1)));
+        assertSame(withoutAdvisor, withoutAdvisor.withoutAdvisorSection(created.minusSeconds(1)));
+        assertEquals(6, withoutAdvisor.revision());
+        assertEquals(created.plusSeconds(6), withoutAdvisor.updatedAt());
+    }
+
+    @Test
+    void archivedPresentationCannotRemoveOptionalSections() {
+        ProfessionalPresentation presentation = ProfessionalPresentation.create(
+                new ProfessionalPresentationId(UUID.randomUUID()), "person:opaque-3", "Person", created)
+                .withEntrepreneurSection(new EntrepreneurProfileSection("Builder", List.of(), List.of()),
+                        created.plusSeconds(1));
+        ProfessionalPresentation archived = presentation.archive(created.plusSeconds(2));
+
+        assertThrows(IllegalStateException.class,
+                () -> archived.withoutEntrepreneurSection(created.plusSeconds(3)));
+        assertThrows(IllegalStateException.class,
+                () -> archived.withoutInvestorSection(created.plusSeconds(3)));
+        assertThrows(IllegalStateException.class,
+                () -> archived.withoutAdvisorSection(created.plusSeconds(3)));
+    }
+
+    @Test
     void visibilityIsNotAnAuthorizationGrantAndArchiveIsReversible() {
         ProfessionalPresentation presentation = ProfessionalPresentation.create(
                 new ProfessionalPresentationId(UUID.randomUUID()), "organization:opaque-1", "Org", created)
