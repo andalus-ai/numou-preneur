@@ -46,6 +46,14 @@ public final class ProfessionalClaims {
         return new ProfessionalClaims(id, subjectReference, List.of(), List.of(), List.of(), 0, now, now, false);
     }
 
+    static ProfessionalClaims restoreSnapshot(ProfessionalClaimsId id, String subjectReference,
+            List<ProfessionalSkill> skills, List<CareerExperience> experiences,
+            List<ProfessionalAssertion> assertions, long revision, Instant createdAt,
+            Instant updatedAt, boolean archived) {
+        return new ProfessionalClaims(id, subjectReference, skills, experiences, assertions,
+                revision, createdAt, updatedAt, archived);
+    }
+
     public ProfessionalClaims addSkill(ProfessionalSkill skill, Instant now) {
         ensureActive();
         Objects.requireNonNull(skill, "skill");
