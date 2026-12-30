@@ -32,6 +32,35 @@ class ProfessionalClaimsTest {
     }
 
     @Test
+    void comparesClaimStateForMigrationWithoutConfusingAggregateMetadata() {
+        ProfessionalClaims first = ProfessionalClaims.create(
+                new ProfessionalClaimsId(UUID.randomUUID()), "person:shared", created)
+                .addSkill(new ProfessionalSkill("JAVA", "Java", ProfessionalSkill.Proficiency.ADVANCED),
+                        created.plusSeconds(1));
+        ProfessionalClaims second = ProfessionalClaims.create(
+                new ProfessionalClaimsId(UUID.randomUUID()), "person:shared", created.plusSeconds(10))
+                .addSkill(new ProfessionalSkill("JAVA", "Java", ProfessionalSkill.Proficiency.ADVANCED),
+                        created.plusSeconds(11));
+
+        assertTrue(first.hasSameClaimStateAs(second));
+        assertTrue(second.hasSameClaimStateAs(first));
+        assertFalse(first.hasSameClaimStateAs(null));
+
+        ProfessionalClaims differentSubject = ProfessionalClaims.create(
+                new ProfessionalClaimsId(UUID.randomUUID()), "person:other", created);
+        assertFalse(first.hasSameClaimStateAs(differentSubject));
+
+        ProfessionalClaims differentClaims = ProfessionalClaims.create(
+                new ProfessionalClaimsId(UUID.randomUUID()), "person:shared", created)
+                .addSkill(new ProfessionalSkill("KOTLIN", "Kotlin", ProfessionalSkill.Proficiency.ADVANCED),
+                        created.plusSeconds(1));
+        assertFalse(first.hasSameClaimStateAs(differentClaims));
+
+        assertFalse(first.hasSameClaimStateAs(first.archive(created.plusSeconds(2))));
+        assertFalse(first.hasSameClaimStateAs(first.archive(created.plusSeconds(3))));
+    }
+
+    @Test
     void rejectsConflictingSkillCodeAndEditsAfterArchive() {
         ProfessionalClaims claims = ProfessionalClaims.create(
                 new ProfessionalClaimsId(UUID.randomUUID()), "person:opaque-2", created);
