@@ -141,6 +141,27 @@ public final class ProfessionalPresentation {
                 investorSection, section, status, archivedAt, now);
     }
 
+    public ProfessionalPresentation withoutEntrepreneurSection(Instant now) {
+        ensureActive();
+        if (entrepreneurSection == null) return this;
+        return copy(displayName, headline, biography, visibility, roles, null,
+                investorSection, advisorSection, status, archivedAt, now);
+    }
+
+    public ProfessionalPresentation withoutInvestorSection(Instant now) {
+        ensureActive();
+        if (investorSection == null) return this;
+        return copy(displayName, headline, biography, visibility, roles, entrepreneurSection,
+                null, advisorSection, status, archivedAt, now);
+    }
+
+    public ProfessionalPresentation withoutAdvisorSection(Instant now) {
+        ensureActive();
+        if (advisorSection == null) return this;
+        return copy(displayName, headline, biography, visibility, roles, entrepreneurSection,
+                investorSection, null, status, archivedAt, now);
+    }
+
     public ProfessionalPresentation archive(Instant now) {
         Objects.requireNonNull(now, "now");
         if (status == ProfileStatus.ARCHIVED) return this;
