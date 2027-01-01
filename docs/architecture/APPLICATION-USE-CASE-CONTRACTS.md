@@ -78,9 +78,15 @@ Query paths must authorize before disclosing whether a private subject, presenta
 
 ### Background, scheduled and service execution
 
-Background jobs, event consumers, migrations and service-to-service operations require an explicit trusted service/background actor contract, including actor kind, tenant scope, authorization decision source, delegation/provenance where relevant, and audit attribution.
+Security's current documented model distinguishes explicit `HUMAN`, `SERVICE` and `PLATFORM` principal kinds. Preneur must preserve those distinctions and must not infer actor kind from empty tenant memberships.
 
-The request-scoped principal context must not be fabricated, persisted and replayed as a background actor, or assumed to exist for detached work. If the owning Security contract does not provide the required actor mode, the use case is unavailable and fails closed.
+- **HUMAN:** interactive requests use the verified request principal context and human tenant-membership resolution. A missing request context fails closed.
+- **SERVICE:** non-HTTP workloads use Security's separate service execution identity verification and service authorization path. The ingress selects expected tenant and audience from trusted server-side configuration; the verifier checks the opaque credential, tenant, audience and validity interval. The verified workload identity is not human membership and its scopes are not human roles.
+- **PLATFORM:** treat as a distinct, explicitly trusted actor mode. A platform kind is not an authorization grant; Preneur must not infer platform authority from empty memberships or a caller-controlled token field.
+
+Security's source tree documents a service-principal registration domain/SPI and a PostgreSQL persistence adapter. These are useful foundations, but they do not by themselves establish production workload access. The Security readiness guidance still requires a concrete trusted verifier, authoritative registration/policy evaluation, resource-owner checks, durable structured decision evidence, and ingress-specific integration tests. Do not assume those gates are complete merely because the domain and persistence modules exist.
+
+The request-scoped `VerifiedPrincipalContext` must not be fabricated, persisted and replayed as a background actor, or assumed to exist for detached work. Do not route SERVICE actors through human `AccessRequest`, human `PolicyPort`, tenant memberships or role mappings. If the required verifier, service policy or audit boundary is unavailable, the use case is unavailable and fails closed.
 
 ### Untrusted inputs
 
@@ -214,7 +220,7 @@ Do not create the application module or add cross-repository dependencies until 
 
 1. Identity, Security, Core/Tenancy and Document publish immutable public artifacts with documented compatibility policy.
 2. A clean consumer build resolves the exact released coordinates and dependency closure without local snapshots.
-3. Security defines and tests request, service, background and delegated actor semantics, including authorization decision and audit attribution.
+3. Security publishes and tests explicit HUMAN/SERVICE/PLATFORM actor semantics; service workloads additionally require a concrete verifier, authoritative registration/policy evaluation, resource-owner checks, durable decision evidence and ingress-specific integration tests.
 4. Identity/Security/Tenancy define the canonical subject, principal and membership mapping without UUID-equality shortcuts.
 5. Document exposes a released application contract with fail-closed authorization, tenant scope, pinned-version semantics and actor attribution.
 6. Product/security owners approve subject-global claims read/write authority, reviewer authority, tenant-local presentation cardinality, consent/purpose rules and discovery policy.
