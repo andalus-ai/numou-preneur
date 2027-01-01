@@ -38,6 +38,10 @@ Complement the Numou Core guidance at https://github.com/andalus-ai/numu/blob/ma
 - Do not merge PRs or make destructive changes without explicit authorization.
 
 
+## Application boundary and use-case contracts
+- Read [Application Use-Case, Authorization and Concurrency Contracts](docs/architecture/APPLICATION-USE-CASE-CONTRACTS.md) before introducing application services, repository ports, idempotency, outbox, concurrency handling, or transport adapters.
+- Treat the document as a design specification only; do not create application/persistence modules until its release and owner-approval gates are met.
+
 ## Cross-capability integration gate
 - Read [M3.7 Cross-Capability Contract Readiness](docs/architecture/M3-7-CROSS-CAPABILITY-CONTRACT-READINESS.md) before introducing Identity, Security, Core/Tenancy or Document dependencies, application ports, persistence, or evidence integrations.
 - Do not add cross-repository `0.1.0-SNAPSHOT` dependencies as a substitute for stable released contracts and clean-consumer verification.
