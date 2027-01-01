@@ -49,7 +49,7 @@ The subject-binding verifier confirms a tenant/principal/subject association; it
 - Interactive use cases must obtain the trusted principal and tenant from the approved Security boundary, never from request DTO fields.
 - Application authorization must be explicit and delegated to Security's supported authorization contract; tenant membership alone is not resource authorization.
 - Subject binding may be an input to an explicit subject-owner policy, but binding existence is not membership, legal representation, profile ownership, or permission.
-- Background, scheduled, event-consumer and service-to-service commands need a separately verified actor contract. Do not fabricate a universal `ActorContext` or reuse request-scoped `VerifiedPrincipalContext`.
+- Security now documents explicit `HUMAN`, `SERVICE` and `PLATFORM` principal kinds, with separate request-human and non-HTTP service execution paths. Preneur must preserve those distinctions; do not infer platform authority from empty memberships, fabricate a universal `ActorContext`, or reuse request-scoped `VerifiedPrincipalContext` for detached work. Service workload use remains gated on a concrete trusted verifier, authoritative registration/policy evaluation, resource-owner checks, durable decision evidence and ingress-specific integration tests.
 - No Security adapter implementation dependency is permitted from Preneur.
 
 ## 3. Core/Tenancy — tenant ownership and membership
@@ -101,7 +101,7 @@ The repository port takes an explicit tenant key for save and aggregate lookup. 
 | Capability | Inspected artifact | Current source version | Consumer decision |
 |---|---|---:|---|
 | Identity | `numou-identity-contract` | `0.1.0-SNAPSHOT` | Semantics accepted; wait for stable release |
-| Security | `numou-security-spi` | `0.1.0-SNAPSHOT` | Request-context contract inspected; actor-mode coverage/release required |
+| Security | `numou-security-spi`, Security domain and service-registration PostgreSQL adapter | `0.1.0-SNAPSHOT` | Explicit actor kinds and separate service path documented; production verifier/policy/audit/ingress gates and stable release remain required |
 | Core/Tenancy | `numou-tenancy-spi` | `0.1.0-SNAPSHOT` | Canonical source inspected; consumer context/membership contract and release required |
 | Document | `numou-document` / `numou-document-application` | `0.1.0-SNAPSHOT` | Evidence semantics inspected; released application/authorization integration required |
 
@@ -110,7 +110,7 @@ Before adding Maven dependencies, complete all of the following:
 1. Publish immutable, versioned public artifacts from the canonical repositories.
 2. Verify artifact coordinates, checksums, POM dependency closure and API compatibility from a clean consumer build.
 3. Confirm the intended principal/subject/membership mapping with Identity, Security and Tenancy owners.
-4. Confirm interactive and non-interactive actor semantics, including service/background execution.
+4. Confirm interactive and non-interactive actor semantics against Security's explicit HUMAN/SERVICE/PLATFORM model; verify the concrete service verifier, registration/policy evaluator, resource-owner checks, structured audit and each ingress integration.
 5. Confirm the Document authorization bridge, tenant ownership, actor attribution and version-pinned evidence behavior.
 6. Add contract tests proving fail-closed behavior, tenant isolation, subject/principal non-equivalence, and no evidence access without authorization.
 
@@ -139,4 +139,33 @@ No application module, repository interface, persistence schema, REST endpoint, 
 
 The next useful work is contract publication/consumer verification in the owning repositories, not speculative Preneur wiring. Once stable contracts are available, implement the Preneur application module with narrow ports and contract tests, beginning with tenant-scoped presentation use cases and keeping global claims subject-owner authorization separate.
 
-Until then, continue only framework-free domain work and architecture documentation. Keep PR #18 as the separate, open hybrid-domain implementation proposal; this audit does not merge or depend on it.
+Until then, continue only framework-free domain work and architecture documentation. Hybrid-domain implementation PR #18 has since been merged. The approved split aggregates are now the baseline for future application design.
+
+
+## 8. Security actor-model follow-up — 2027-01-01
+
+A follow-up source/documentation review of the current `andalus-ai/numou-security` default branch refined the earlier Security findings.
+
+### Confirmed current design
+
+- Security's contributor guidance and `PRINCIPAL-KIND-AND-TENANT-BOUNDARY.md` define explicit `HUMAN`, `SERVICE` and `PLATFORM` principal kinds.
+- The legacy three-argument Security Principal constructor is documented as HUMAN, including when its tenant-membership set is empty. Empty membership is no longer the intended platform signal.
+- The interactive request filter is documented to accept HUMAN/USER tokens only; it does not promote a caller-controlled principal-kind claim into SERVICE or PLATFORM.
+- SERVICE execution is separate from interactive request context. The service identity path verifies an opaque credential against trusted server-selected tenant and audience and checks validity; service authorization is a separate policy decision.
+- Security has a service-principal registration domain/SPI and a `security-service-registration-postgres` adapter in its current Maven reactor. The adapter POM is still versioned `0.1.0-SNAPSHOT`.
+- Security's service authorization guidance explicitly prohibits converting workload scopes to human roles or sending SERVICE actors through human `AccessRequest` / `PolicyPort` authorization.
+
+### Remaining production gates
+
+The presence of service registration domain and persistence is not proof of production workload authorization. Security's own readiness guidance still calls for a concrete trusted workload verifier, authoritative service registration and policy evaluation, exact action/resource grants, resource-owner authorization, structured durable decision evidence and ingress-specific tests. A source/documentation review cannot establish that deployed verifier configuration or all runtime paths are active.
+
+### Preneur integration decision
+
+1. Use the verified HUMAN request context only for interactive human use cases.
+2. Use the Security service execution and service authorization contracts only for non-HTTP workloads after the owning team confirms their public API and production readiness.
+3. Treat PLATFORM as a separate explicitly trusted mode; it is not an escape hatch for missing membership or failed tenant resolution.
+4. Do not build a local actor-kind enum, local service-principal registry, workload token verifier, or scope-to-role mapper in Preneur.
+5. Keep service actor provenance in application/audit orchestration; never copy it into `ProfessionalClaims` or `ProfessionalPresentation`.
+6. Continue to block production application wiring until immutable artifacts, clean-consumer verification and the Identity/Security/Tenancy/Document integration gates are satisfied.
+
+This follow-up inspected Security guidance, service authorization/registration architecture documents and the service-registration PostgreSQL module POM. It did not execute Security tests, inspect a deployed verifier, or verify a clean-consumer artifact. No claim of production readiness is made.
