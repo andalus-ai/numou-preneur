@@ -45,3 +45,9 @@ Complement the Numou Core guidance at https://github.com/andalus-ai/numu/blob/ma
 ## Cross-capability integration gate
 - Read [M3.7 Cross-Capability Contract Readiness](docs/architecture/M3-7-CROSS-CAPABILITY-CONTRACT-READINESS.md) before introducing Identity, Security, Core/Tenancy or Document dependencies, application ports, persistence, or evidence integrations.
 - Do not add cross-repository `0.1.0-SNAPSHOT` dependencies as a substitute for stable released contracts and clean-consumer verification.
+
+
+## Tenancy membership and subject mapping gate
+- Read [M3.10 Tenancy Membership and Canonical Subject Mapping Audit](docs/architecture/M3-10-TENANCY-MEMBERSHIP-SUBJECT-MAPPING-AUDIT.md) before implementing tenant membership checks or resolving Identity subjects to Tenancy users.
+- Never equate canonical subject UUIDs with Foundation `UserRef`, Security principal IDs or actor IDs. Do not create a Preneur-owned mapping or call Tenancy repository ports directly.
+- Membership state is not resource authorization. Require the approved Identity/Security/Tenancy mapping and application authorization contracts, stable artifacts and clean-consumer verification first.
